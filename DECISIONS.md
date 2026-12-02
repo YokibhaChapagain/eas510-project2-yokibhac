@@ -3,7 +3,7 @@
 A short record of the thinking behind this project. Numbers quoted here come from
 `results/full/`. Full method and results are in `report.md`.
 
-## 1. What did not work, and what we changed
+## 1. What did not work, and what I changed
 
 | First approach | Problem found | What we did instead |
 |---|---|---|
@@ -15,7 +15,7 @@ A short record of the thinking behind this project. Numbers quoted here come fro
 | Recall at 20% capacity only | Conclusions might depend on one cut-off | Recall and precision at both 10% and 20% |
 | Demo sample stored as three pre-split files | Sample and full data ran through different code | One raw demo panel that goes through exactly the same steps |
 
-## 2. Ideas we tested that did not pay off (kept and reported as they are)
+## 2. Ideas I tested that did not pay off
 
 | Idea | Result | Decision |
 |---|---|---|
