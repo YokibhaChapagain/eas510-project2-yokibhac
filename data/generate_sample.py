@@ -1,20 +1,16 @@
 """Generate a NEW, independently simulated offline demo dataset (not Hugging Face data).
 
 Usage: python data/generate_sample.py
-Eligibility and calendar splits reuse src/pipeline.py, so they always match config.py.
+Writes the full simulated panel (like data/raw/user_monthly.parquet); main.py applies
+the same eligibility filter and evaluation windows to both.
 """
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))  # allow `from src...` when run as a script
-from src.pipeline import prepare, split_periods  # noqa: E402
-
-OUT = ROOT / "data" / "sample"
+OUT = Path(__file__).resolve().parents[1] / "data" / "sample"
 RNG = np.random.default_rng(2026)
 MONTHS = pd.date_range("2024-01-01", "2025-12-01", freq="MS")
 PLANS = ["Starter", "Pro", "Business", "Enterprise"]
@@ -58,21 +54,16 @@ def generate() -> pd.DataFrame:
 
 
 def main():
-    splits = dict(zip(("train", "validation", "test"), split_periods(prepare(generate()))))
-    manifest = {"origin": "original independent simulation; NOT Hugging Face data",
-                "seed": 2026, "model_evidence": False, "splits": {}}
+    df = generate()
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, part in splits.items():
-        part = part.reset_index(drop=True)
-        events = int(part.churned_next_month.sum())
-        if part.churned_next_month.nunique() != 2:
-            raise RuntimeError(f"Demo {name} has only one class")
-        part.to_csv(OUT / f"{name}.csv", index=False, date_format="%Y-%m-%d")
-        manifest["splits"][name] = {"rows": len(part), "events": events,
-                                    "first_month": part.month.min().strftime("%Y-%m-%d"),
-                                    "last_month": part.month.max().strftime("%Y-%m-%d")}
-        print(f"{name}: {len(part):,} rows, {events} churn events")
+    df.to_csv(OUT / "customer_months.csv", index=False, date_format="%Y-%m-%d")
+    manifest = {"origin": "original independent simulation; NOT Hugging Face data",
+                "seed": 2026, "model_evidence": False, "rows": len(df),
+                "customers": int(df.user_id.nunique()), "churn_events": int(df.churned.sum()),
+                "first_month": df.month.min().strftime("%Y-%m-%d"),
+                "last_month": df.month.max().strftime("%Y-%m-%d")}
     (OUT / "sample_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"{len(df):,} customer-months, {manifest['churn_events']} churn events")
 
 
 if __name__ == "__main__":

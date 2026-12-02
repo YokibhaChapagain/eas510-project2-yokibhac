@@ -2,24 +2,9 @@
   "origin": "original independent simulation; NOT Hugging Face data",
   "seed": 2026,
   "model_evidence": false,
-  "splits": {
-    "train": {
-      "rows": 5933,
-      "events": 159,
-      "first_month": "2024-01-01",
-      "last_month": "2025-01-01"
-    },
-    "validation": {
-      "rows": 2147,
-      "events": 62,
-      "first_month": "2025-03-01",
-      "last_month": "2025-06-01"
-    },
-    "test": {
-      "rows": 1847,
-      "events": 60,
-      "first_month": "2025-08-01",
-      "last_month": "2025-11-01"
-    }
-  }
+  "rows": 11745,
+  "customers": 750,
+  "churn_events": 326,
+  "first_month": "2024-01-01",
+  "last_month": "2025-12-01"
 }
