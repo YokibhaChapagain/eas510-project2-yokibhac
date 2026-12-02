@@ -1,11 +1,11 @@
 """Evaluation protocol: rolling-origin backtest (primary), later holdout, and
-customer-clustered bootstrap intervals. Decisions are logged in docs/decisions.md.
+customer-clustered bootstrap intervals. Reasons are in DECISIONS.md.
 """
 import numpy as np
 import pandas as pd
 
 from config import (SEED, TARGET, GAP_MONTHS, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
-                    N_BOOTSTRAP, CONTRASTS)
+                    N_BOOTSTRAP, CI_QUANTILES, CONTRASTS)
 from src.data import check_split
 from src.metrics import evaluate
 from src.models import REFERENCES, fit_and_score
@@ -85,25 +85,28 @@ def bootstrap(rows: pd.DataFrame, scores: dict, rng) -> pd.DataFrame:
     return pd.DataFrame(replicates)
 
 
+def interval_row(estimate, draws, share_above_zero=np.nan, **labels) -> dict:
+    """One output row: point estimate plus the percentile interval of its bootstrap draws."""
+    low, high = draws.quantile(CI_QUANTILES)
+    return {**labels, "estimate": estimate, "ci_low": low, "ci_high": high,
+            "share_above_zero": share_above_zero}
+
+
 def intervals(point: pd.DataFrame, reps: pd.DataFrame, period: str) -> pd.DataFrame:
-    """95% percentile intervals per bootstrapped model and for paired feature-group contrasts."""
+    """Intervals for each bootstrapped model and for the paired contrasts between them."""
     point = point.merge(reps[["features", "model"]].drop_duplicates()).set_index("features")
     reps = reps.set_index(["features", "replicate"])
     out = []
     for group in point.index:
+        name = f"{group} ({point.loc[group, 'model']})"
         for m in CI_METRICS:
-            low, high = reps.loc[group, m].quantile([0.025, 0.975])
-            out.append({"period": period, "role": "model",
-                        "comparison": f"{group} ({point.loc[group, 'model']})",
-                        "metric": m, "estimate": point.loc[group, m], "ci_low": low, "ci_high": high,
-                        "share_above_zero": np.nan})
+            out.append(interval_row(point.loc[group, m], reps.loc[group, m],
+                                    period=period, role="model", comparison=name, metric=m))
     for a, b, role in CONTRASTS:
         for m in CI_METRICS:
-            diff = reps.loc[a, m] - reps.loc[b, m]
-            low, high = diff.quantile([0.025, 0.975])
-            out.append({"period": period, "role": role, "comparison": f"{a} - {b}", "metric": m,
-                        "estimate": point.loc[a, m] - point.loc[b, m], "ci_low": low,
-                        "ci_high": high, "share_above_zero": float((diff > 0).mean())})
+            diff = reps.loc[a, m] - reps.loc[b, m]  # same draws for both models: paired
+            out.append(interval_row(point.loc[a, m] - point.loc[b, m], diff, float((diff > 0).mean()),
+                                    period=period, role=role, comparison=f"{a} - {b}", metric=m))
     return pd.DataFrame(out)
 
 
@@ -130,7 +133,10 @@ def run_protocol(eligible: pd.DataFrame) -> dict:
     """Run both stages and return every output table by file name."""
     rng = np.random.default_rng(SEED)
     backtest = backtest_stage(eligible, rng)
-    holdout = holdout_stage(eligible, backtest.pop("chosen"), rng)
-    return {**backtest,
-            "results": pd.concat([backtest["results"], holdout["results"]], ignore_index=True),
-            "intervals": pd.concat([backtest["intervals"], holdout["intervals"]], ignore_index=True)}
+    holdout = holdout_stage(eligible, backtest["chosen"], rng)
+    return {
+        "backtest_folds": backtest["backtest_folds"],
+        "model_selection": backtest["model_selection"],
+        "results": pd.concat([backtest["results"], holdout["results"]], ignore_index=True),
+        "intervals": pd.concat([backtest["intervals"], holdout["intervals"]], ignore_index=True),
+    }

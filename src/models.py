@@ -35,7 +35,7 @@ def model_candidates():
         "Decision Tree": DecisionTreeClassifier(max_depth=6, min_samples_leaf=40, random_state=SEED),
         "Random Forest": RandomForestClassifier(n_estimators=100, max_depth=12,
                                                 min_samples_leaf=20, random_state=SEED, n_jobs=1),
-        # Three boosting settings fixed in advance (docs/decisions.md), not a search.
+        # Three boosting settings fixed in advance (DECISIONS.md), not a search.
         "Gradient Boosting (default)": HistGradientBoostingClassifier(random_state=SEED),
         "Gradient Boosting (shallow)": HistGradientBoostingClassifier(
             max_depth=3, learning_rate=0.05, max_iter=200, random_state=SEED),
@@ -61,7 +61,7 @@ def candidate_specs():
     """(feature group, model name) -> (unfitted model, input columns)."""
     # The Dummy ignores its input; tenure_month is only a placeholder column.
     specs = {BASELINE: (DummyClassifier(strategy="prior"), ["tenure_month"]),
-             HEALTH_SCORE: (None, None)}  # a fixed rule, nothing to fit
+             HEALTH_SCORE: None}  # a fixed rule: no model, nothing to fit
     for group, columns in FEATURE_GROUPS.items():
         for name, estimator in model_candidates().items():
             specs[group, name] = (make_pipeline(columns, estimator), columns)
@@ -79,10 +79,10 @@ def fit_and_score(train: pd.DataFrame, test: pd.DataFrame, keys=None):
     rows["tie_breaker"] = np.random.default_rng(SEED).random(len(rows))
     scores = {}
     for key in keys or specs:
-        model, columns = specs[key]
         if key == HEALTH_SCORE:
             scores[key] = health_score(test)
-        else:
-            model.fit(train[columns], train[TARGET])
-            scores[key] = model.predict_proba(test[columns])[:, 1]
+            continue
+        model, columns = specs[key]
+        model.fit(train[columns], train[TARGET])
+        scores[key] = model.predict_proba(test[columns])[:, 1]
     return rows, scores

@@ -31,7 +31,7 @@ FEATURE_GROUPS = {
     "all_no_nps": _COMBINED + TREND_FEATURES + ["support_tickets", "product_incident"],
 }
 
-# Evaluation protocol (see docs/decisions.md). Windows are inclusive first/last months.
+# Evaluation protocol (see DECISIONS.md). Windows are inclusive first/last months.
 # Each window is scored by models trained on all months up to GAP_MONTHS before it,
 # so no training label (next-month churn) falls inside the scored window.
 GAP_MONTHS = 1
@@ -44,7 +44,8 @@ BACKTEST_WINDOWS = [  # rolling origin: primary evidence
 HOLDOUT_WINDOW = ("2025-08-01", "2025-11-01")  # later check; inspected during development
 TOP_FRACTIONS = (0.10, 0.20)  # monthly customer-success review capacity
 N_BOOTSTRAP = 1000
-# Paired comparisons (a - b). "declared" ones were fixed before running; see docs/decisions.md.
+CI_QUANTILES = (0.025, 0.975)  # 95% percentile interval
+# Paired comparisons (a - b). "declared" ones were fixed before running; see DECISIONS.md.
 CONTRASTS = [
     ("combined", "billing", "declared"),          # H1: engagement adds to billing
     ("combined_trends", "combined", "declared"),  # H2: usage trends add to current levels
