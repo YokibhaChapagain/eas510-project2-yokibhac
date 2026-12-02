@@ -1,0 +1,57 @@
+{
+  "mode": "sample",
+  "source": "data/sample/customer_months.csv",
+  "raw_rows": 11745,
+  "eligible_rows": 10995,
+  "SEED": 42,
+  "FEATURE_GROUPS": {
+    "billing": [
+      "tenure_month",
+      "plan_type",
+      "monthly_price",
+      "payment_failures"
+    ],
+    "engagement": [
+      "sessions",
+      "feature_usage_score",
+      "active_seats"
+    ],
+    "combined": [
+      "tenure_month",
+      "plan_type",
+      "monthly_price",
+      "payment_failures",
+      "sessions",
+      "feature_usage_score",
+      "active_seats"
+    ]
+  },
+  "GAP_MONTHS": 1,
+  "BACKTEST_WINDOWS": [
+    [
+      "2024-07-01",
+      "2024-09-01"
+    ],
+    [
+      "2024-10-01",
+      "2024-12-01"
+    ],
+    [
+      "2025-01-01",
+      "2025-03-01"
+    ],
+    [
+      "2025-04-01",
+      "2025-06-01"
+    ]
+  ],
+  "HOLDOUT_WINDOW": [
+    "2025-08-01",
+    "2025-11-01"
+  ],
+  "TOP_FRACTIONS": [
+    0.1,
+    0.2
+  ],
+  "N_BOOTSTRAP": 1000
+}
