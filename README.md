@@ -36,24 +36,26 @@ This project investigates customer-month records from a **synthetic** B2B SaaS d
 
 **Metrics:** Average Precision (AP) and per-month Recall@Top20% are central; Precision@Top20%, F1 at threshold 0.5, and Brier score are supplementary. Extremely rare churn means a 0.5 classifier threshold can generate all-negative predictions even when ranking is informative.
 
-## Preliminary findings — original synthetic dataset, notebook protocol
+## Preliminary findings — original synthetic dataset
 
-> **Not sample/demo results.** These were calculated in `notebooks/01_data_exploration.ipynb` using the original Hugging Face data and the chronological periods above.
+> **Not sample/demo results.** Produced by `python main.py --full` on the original Hugging Face data with the chronological periods above. Source: [`results/full/cli_model_comparison.csv`](results/full/cli_model_comparison.csv) (validation: [`cli_validation_model_comparison.csv`](results/full/cli_validation_model_comparison.csv)). The notebook calls the same code and reproduces these numbers.
 
-| Features | Later-period Average Precision | Later-period Recall@Top20% |
+| Features | Later-period Average Precision | Later-period Recall@Top20% (captured / 266) |
 |---|---:|---:|
-| Dummy prior | 0.016 | 21.8% |
-| Billing | 0.031 | 38.0% |
-| Engagement | 0.050 | 53.0% |
-| Combined | **0.053** | **58.6%** |
+| Dummy prior | 0.016 | 20.7% (55)* |
+| Billing | 0.031 | 38.0% (101) |
+| Engagement | 0.050 | 53.0% (141) |
+| Combined | **0.053** | **58.6% (156)** |
 
-Logistic Regression was selected for each feature group using validation Average Precision. Adding engagement to billing increased top-20% recall by approximately **20.6 percentage points** on this later period. Engagement alone performed much better than billing alone. Combined-model Precision@Top20% was **4.8%**, so most reviewed accounts would not actually churn—an important limitation.
+\*The Dummy model gives every account the same score, so its top 20% is a seeded random draw; its expected recall is about 20% by construction.
+
+Recall@Top20% is pooled: the top 20% is chosen within each month, then captured churners are summed over Aug–Nov 2025. Logistic Regression was selected for each feature group using validation Average Precision. Adding engagement to billing increased top-20% recall by **20.7 percentage points** on this later period (single split; no confidence interval yet). Engagement alone performed much better than billing alone. Combined-model Precision@Top20% was **4.8%**, so most reviewed accounts would not actually churn—an important limitation.
 
 These are **exploratory** associations in a simulated dataset, not evidence that an intervention will prevent churn. No causal effect of engagement, billing, or contact has been established.
 
 ## Environment and setup
 
-Tested for the standalone CLI in **Python 3.13 / Linux CPU** with dependencies pinned in `requirements.txt`; also intended for local VS Code on macOS. No GPU, API key, or paid service is necessary for the offline demo. No required system packages beyond a working Python toolchain.
+Tested with **Python 3.14.7 on macOS (CPU only)** using the dependencies pinned in `requirements.txt`. Measured on 2026-12-02: `python main.py` took 2.8 s (peak memory 225 MB); `python main.py --full` took 4.3 s (277 MB). No GPU, API key, or paid service is necessary for the offline demo. No required system packages beyond a working Python toolchain.
 
 ```bash
 python3 -m venv .venv
@@ -62,7 +64,7 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-**Default sample execution:** reads `data/sample/demo_customer_months.csv` without network access. It trains and evaluates models end-to-end, prints preliminary metrics, and writes results to `results/sample/cli_model_comparison.csv`, `cli_validation_model_comparison.csv`, and `cli_run_config.json`. A normal run should finish within five minutes on a typical CPU with 8 GB RAM; measure your own runtime and peak memory on the target environment before final submission. Scores can vary by dependency version; compare using the pinned versions and configuration in `cli_run_config.json` rather than requiring universal bitwise identity.
+**Default sample execution:** reads `data/sample/{train,validation,test}.csv` (an independent simulation, see [`data/sample/README.md`](data/sample/README.md)) without network access. It trains and evaluates models end-to-end, prints metrics, and writes `results/sample/cli_model_comparison.csv`, `cli_validation_model_comparison.csv`, and `cli_run_config.json`. Sample numbers demonstrate the workflow only and are never used as evidence. Scores can vary by dependency version; compare using the pinned versions and configuration in `cli_run_config.json` rather than requiring universal bitwise identity.
 
 ### Full-source evaluation (network required once for download)
 
@@ -73,7 +75,7 @@ python main.py --full
 
 ### Notebooks
 
-For exploratory charts and research commentary, open `notebooks/01_data_exploration.ipynb` in VS Code, selecting your environment as its kernel. Notebooks supplement, not replace, `main.py`.
+For exploratory charts and research commentary, open `notebooks/01_data_exploration.ipynb` in VS Code, selecting your environment as its kernel. It needs `python data/download.py` first and imports its modelling code from `src/pipeline.py`, so it cannot drift from `main.py`. Notebooks supplement, not replace, `main.py`.
 
 ## Project layout
 
@@ -105,11 +107,15 @@ eas510-project2-yokibhac/
 │       └── README.md           # Sample methodology and limitations
 │
 ├── notebooks/
-│   └── 01_data_exploration.ipynb
+│   └── 01_data_exploration.ipynb  # EDA; modelling cells call src/pipeline.py
+│
+├── docs/
+│   └── decisions.md            # Dated methodology decisions
 │
 └── results/
-    ├── sample/                 # Reproducible demonstration outputs
+    ├── sample/                 # Demonstration outputs (never evidence)
     └── full/                   # Full-dataset metrics, tables, and figures
+        └── archive_notebook_v1/  # Superseded outputs, kept for comparison only
 ```
 
 ## Limitations and next steps
@@ -122,4 +128,4 @@ eas510-project2-yokibhac/
 
 ## Contributions and AI assistance
 
-Analysis decisions, code execution, dataset checks, and conclusions are the student's responsibility. AI assistance (ChatGPT) was used for project organization, code drafting, documentation, and debugging. Every reported result should be verified against the actually executed notebooks and saved CSV evidence. See `report.md` for the detailed statement.
+Analysis decisions, code execution, dataset checks, and conclusions are the student's responsibility. AI assistance (ChatGPT, and Claude Code from 2026-12-02) was used for project organization, code drafting, documentation, and debugging. Every reported result is checked against the saved CSV evidence in `results/full/`. See `report.md` for the detailed statement.

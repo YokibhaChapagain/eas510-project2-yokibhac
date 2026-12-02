@@ -28,14 +28,16 @@ We compare billing features (tenure, subscription plan, price, payment failures)
 
 | Features | Model selected on validation | Average Precision | Recall@Top20% |
 |---|---|---:|---:|
-| None | Dummy prior | 0.016 | 21.8% |
+| None | Dummy prior | 0.016 | 20.7%* |
 | Billing | Logistic Regression | 0.031 | 38.0% |
 | Engagement | Logistic Regression | 0.050 | 53.0% |
 | Combined | Logistic Regression | **0.053** | **58.6%** |
 
-These preliminary scores were read from the executed exploratory notebook. On the chosen later period, engagement adds materially to billing-only ranking, and combining both groups adds a smaller benefit beyond engagement alone. The combined model has Precision@Top20% of 4.8%. The ordinary 0.5 classification threshold predicts no churn events; therefore binary-classification F1 is zero even though risk ranking is informative.
+\*The Dummy model gives every account the same score, so its top 20% is a seeded random draw (expected recall ≈ 20%). Recall@Top20% selects the top 20% within each month and pools captured churners (266 in total) over Aug–Nov 2025.
 
-Evidence: [exploration notebook](notebooks/01_data_exploration.ipynb), [model comparison CSV](results/full/test_model_comparison.csv), [figure](results/full/test_model_comparison.png).
+These preliminary scores come from `python main.py --full`; the notebook calls the same code and reproduces them. On the chosen later period, engagement adds materially to billing-only ranking, and combining both groups adds a smaller benefit beyond engagement alone. The combined model has Precision@Top20% of 4.8%. The ordinary 0.5 classification threshold predicts no churn events; therefore binary-classification F1 is zero even though risk ranking is informative.
+
+Evidence: [exploration notebook](notebooks/01_data_exploration.ipynb), [model comparison CSV](results/full/cli_model_comparison.csv), [validation CSV](results/full/cli_validation_model_comparison.csv), [figure](results/full/test_model_comparison.png).
 
 ## 6. Discussion and limitations
 
@@ -52,4 +54,4 @@ _To complete using the final, verified evaluation protocol._
 
 ## 9. Contributions and AI assistance
 
-ChatGPT assisted with organization, code drafting, debugging, and documentation. The student is responsible for executing, examining, and independently explaining all results. All generated text and code should be verified before submission. _Expand this section accurately to describe actual use._
+ChatGPT and, from 2026-12-02, Claude Code assisted with organization, code drafting, debugging, and documentation. The student is responsible for executing, examining, and independently explaining all results. All generated text and code should be verified before submission. _Expand this section accurately to describe actual use._
