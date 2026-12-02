@@ -6,7 +6,7 @@ import pandas as pd
 
 from config import (SEED, TARGET, GAP_MONTHS, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
                     N_BOOTSTRAP, CONTRASTS)
-from src.pipeline import BASELINE, check_split, fit_and_score, evaluate
+from src.pipeline import REFERENCES, check_split, fit_and_score, evaluate
 
 CI_METRICS = ["average_precision", "recall_at_top10", "recall_at_top20"]
 
@@ -48,14 +48,18 @@ def run_backtest(eligible: pd.DataFrame):
 
 
 def select_models(folds: pd.DataFrame) -> pd.DataFrame:
-    """Per feature group, pick the model with the highest mean backtest AP."""
+    """Per feature group, pick the model with the highest mean backtest AP.
+
+    The Dummy and the health-score rule are references, so they are always kept.
+    """
     summary = folds.groupby(["features", "model"], sort=False)[CI_METRICS].agg(["mean", "std"])
     summary.columns = [f"{metric}_{stat}" for metric, stat in summary.columns]
     summary = summary.reset_index()
-    best = (summary[summary["features"] != BASELINE[0]]
+    is_reference = summary["features"].isin([group for group, _ in REFERENCES])
+    best = (summary[~is_reference]
             .sort_values(["average_precision_mean", "model"], ascending=[False, True])
             .drop_duplicates("features"))
-    summary["selected"] = summary.index.isin(best.index) | (summary["features"] == BASELINE[0])
+    summary["selected"] = summary.index.isin(best.index) | is_reference
     return summary
 
 
@@ -87,39 +91,44 @@ def intervals(point: pd.DataFrame, reps: pd.DataFrame, period: str) -> pd.DataFr
     for group in point.index:
         for m in CI_METRICS:
             low, high = reps.loc[group, m].quantile([0.025, 0.975])
-            out.append({"period": period, "comparison": f"{group} ({point.loc[group, 'model']})",
+            out.append({"period": period, "role": "model",
+                        "comparison": f"{group} ({point.loc[group, 'model']})",
                         "metric": m, "estimate": point.loc[group, m], "ci_low": low, "ci_high": high,
                         "share_above_zero": np.nan})
-    for a, b in CONTRASTS:
+    for a, b, role in CONTRASTS:
         for m in CI_METRICS:
             diff = reps.loc[a, m] - reps.loc[b, m]
             low, high = diff.quantile([0.025, 0.975])
-            out.append({"period": period, "comparison": f"{a} - {b}", "metric": m,
+            out.append({"period": period, "role": role, "comparison": f"{a} - {b}", "metric": m,
                         "estimate": point.loc[a, m] - point.loc[b, m], "ci_low": low,
                         "ci_high": high, "share_above_zero": float((diff > 0).mean())})
     return pd.DataFrame(out)
 
 
-def run_protocol(eligible: pd.DataFrame) -> dict:
-    """Run the full protocol and return every output table by file name."""
-    rng = np.random.default_rng(SEED)
-    folds, pooled_rows, pooled_scores = run_backtest(eligible)
+def backtest_stage(eligible: pd.DataFrame, rng) -> dict:
+    """Primary evidence: rolling backtest, model choice, pooled metrics and intervals."""
+    folds, rows, scores = run_backtest(eligible)
     selection = select_models(folds)
-    chosen = list(selection.loc[selection["selected"], ["features", "model"]].itertuples(index=False, name=None))
+    chosen = list(selection.loc[selection["selected"], ["features", "model"]]
+                  .itertuples(index=False, name=None))
+    point = as_table(metrics_by_candidate(rows, scores), period="backtest_pooled")
+    reps = bootstrap(rows, {key: scores[key] for key in chosen}, rng)
+    return {"backtest_folds": folds, "model_selection": selection, "results": point,
+            "intervals": intervals(point, reps, "backtest_pooled"), "chosen": chosen}
 
-    # Primary: pooled out-of-time predictions from the rolling backtest.
-    backtest_point = as_table(metrics_by_candidate(pooled_rows, pooled_scores), period="backtest_pooled")
-    backtest_reps = bootstrap(pooled_rows, {k: pooled_scores[k] for k in chosen}, rng)
-    backtest_ci = intervals(backtest_point, backtest_reps, "backtest_pooled")
 
-    # Later holdout: refit the chosen models on all months up to the gap, score once.
+def holdout_stage(eligible: pd.DataFrame, chosen: list, rng) -> dict:
+    """Later check: refit the chosen models on all months up to the gap, score once."""
     rows, scores = fit_and_score(*window_split(eligible, *HOLDOUT_WINDOW), keys=chosen)
-    holdout_point = as_table(metrics_by_candidate(rows, scores), period="holdout")
-    holdout_ci = intervals(holdout_point, bootstrap(rows, scores, rng), "holdout")
+    point = as_table(metrics_by_candidate(rows, scores), period="holdout")
+    return {"results": point, "intervals": intervals(point, bootstrap(rows, scores, rng), "holdout")}
 
-    return {
-        "backtest_folds": folds,
-        "model_selection": selection,
-        "results": pd.concat([backtest_point, holdout_point], ignore_index=True),
-        "intervals": pd.concat([backtest_ci, holdout_ci], ignore_index=True),
-    }
+
+def run_protocol(eligible: pd.DataFrame) -> dict:
+    """Run both stages and return every output table by file name."""
+    rng = np.random.default_rng(SEED)
+    backtest = backtest_stage(eligible, rng)
+    holdout = holdout_stage(eligible, backtest.pop("chosen"), rng)
+    return {**backtest,
+            "results": pd.concat([backtest["results"], holdout["results"]], ignore_index=True),
+            "intervals": pd.concat([backtest["intervals"], holdout["intervals"]], ignore_index=True)}
