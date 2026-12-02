@@ -1,1 +1,1 @@
-"""SaaS churn study's reusable, leakage-aware ML pipeline."""
+"""SaaS churn study: data, features, models, metrics and evaluation protocol."""

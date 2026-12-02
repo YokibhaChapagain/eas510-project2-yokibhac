@@ -6,7 +6,9 @@ import pandas as pd
 
 from config import (SEED, TARGET, GAP_MONTHS, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
                     N_BOOTSTRAP, CONTRASTS)
-from src.pipeline import REFERENCES, check_split, fit_and_score, evaluate
+from src.data import check_split
+from src.metrics import evaluate
+from src.models import REFERENCES, fit_and_score
 
 CI_METRICS = ["average_precision", "recall_at_top10", "recall_at_top20"]
 

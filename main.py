@@ -5,7 +5,7 @@ import json
 import pandas as pd
 
 import config
-from src.pipeline import prepare
+from src.data import prepare
 from src.protocol import run_protocol
 
 

@@ -124,12 +124,13 @@ eas510-project2-yokibhac/
 ├── .gitignore                  # Files excluded from version control
 │
 ├── src/
-│   ├── __init__.py
+│   ├── data.py                 # Eligibility filter and split checks
 │   ├── features.py             # Usage-trend features (past months only)
-│   ├── pipeline.py             # Data preparation, models, health-score rule, metrics
+│   ├── models.py               # Candidate models and the health-score rule
+│   ├── metrics.py              # Recall/Precision@Top k%, Average Precision
 │   └── protocol.py             # Rolling backtest, later-period check, clustered bootstrap
 │
-├── tests/                      # pytest: gaps, no look-ahead, top-k, health score, bootstrap
+├── tests/                      # pytest, one file per src module
 │
 ├── data/
 │   ├── download.py             # Download dataset from Hugging Face
