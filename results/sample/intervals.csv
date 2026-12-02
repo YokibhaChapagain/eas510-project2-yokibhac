@@ -1,43 +1,91 @@
-period,comparison,metric,estimate,ci_low,ci_high,share_above_zero
-backtest_pooled,none (Dummy prior),average_precision,0.026407191650801055,0.022450991251966514,0.030980455571206746,
-backtest_pooled,none (Dummy prior),recall_at_top10,0.11170212765957446,0.07252827321642089,0.16043496944232238,
-backtest_pooled,none (Dummy prior),recall_at_top20,0.22872340425531915,0.16834810739938433,0.29,
-backtest_pooled,billing (Decision Tree),average_precision,0.026209494699371342,0.022251414552669685,0.03211935274700044,
-backtest_pooled,billing (Decision Tree),recall_at_top10,0.07446808510638298,0.04443830570902394,0.12429524896812155,
-backtest_pooled,billing (Decision Tree),recall_at_top20,0.1702127659574468,0.125,0.23810215946843852,
-backtest_pooled,engagement (Logistic Regression),average_precision,0.03109708629959191,0.025907073508153484,0.038666426846593015,
-backtest_pooled,engagement (Logistic Regression),recall_at_top10,0.1276595744680851,0.08378724394785847,0.17802449513836946,
-backtest_pooled,engagement (Logistic Regression),recall_at_top20,0.25,0.18776455588610286,0.3230882352941177,
-backtest_pooled,combined (Logistic Regression),average_precision,0.028956203849202465,0.024394880837391702,0.03540828864572294,
-backtest_pooled,combined (Logistic Regression),recall_at_top10,0.10106382978723404,0.06009465261514442,0.1508475269110233,
-backtest_pooled,combined (Logistic Regression),recall_at_top20,0.25,0.18887870855148342,0.31314086814086817,
-backtest_pooled,combined - billing,average_precision,0.002746709149831123,-0.0019123261092602577,0.0075496961883349265,0.888
-backtest_pooled,combined - billing,recall_at_top10,0.02659574468085106,-0.03764463534361852,0.07737771542622426,0.724
-backtest_pooled,combined - billing,recall_at_top20,0.0797872340425532,-0.010056726933637246,0.15002358490566034,0.955
-backtest_pooled,engagement - billing,average_precision,0.004887591600220568,-0.0010164606402385751,0.011439149037567438,0.954
-backtest_pooled,engagement - billing,recall_at_top10,0.05319148936170212,-0.016306575196008557,0.11443601663812086,0.913
-backtest_pooled,engagement - billing,recall_at_top20,0.0797872340425532,-0.016313405797101464,0.16573809523809524,0.938
-backtest_pooled,combined - engagement,average_precision,-0.0021408824503894447,-0.007170249901964197,0.0019100142464310006,0.151
-backtest_pooled,combined - engagement,recall_at_top10,-0.02659574468085106,-0.07739955357142857,0.02166587640271847,0.121
-backtest_pooled,combined - engagement,recall_at_top20,0.0,-0.07334458130315046,0.06630755064456721,0.469
-holdout,none (Dummy prior),average_precision,0.03248511099079589,0.02467811158798283,0.040930004035707554,
-holdout,none (Dummy prior),recall_at_top10,0.08333333333333333,0.018518518518518517,0.1538732394366197,
-holdout,none (Dummy prior),recall_at_top20,0.13333333333333333,0.05555555555555555,0.21431318681318678,
-holdout,billing (Decision Tree),average_precision,0.03419172902053166,0.02494477920982384,0.04775758620159505,
-holdout,billing (Decision Tree),recall_at_top10,0.1,0.02775,0.18371126228269083,
-holdout,billing (Decision Tree),recall_at_top20,0.25,0.14279448621553884,0.3770491803278688,
-holdout,engagement (Logistic Regression),average_precision,0.040179710691588724,0.028859266572934864,0.06054501433846362,
-holdout,engagement (Logistic Regression),recall_at_top10,0.11666666666666667,0.036347402597402594,0.2,
-holdout,engagement (Logistic Regression),recall_at_top20,0.25,0.15093693460842594,0.3728876802428535,
-holdout,combined (Logistic Regression),average_precision,0.036522284415168985,0.026938621627989743,0.051411809812756185,
-holdout,combined (Logistic Regression),recall_at_top10,0.08333333333333333,0.017536297640653356,0.1607286866359447,
-holdout,combined (Logistic Regression),recall_at_top20,0.21666666666666667,0.09615384615384616,0.3384677419354839,
-holdout,combined - billing,average_precision,0.002330555394637328,-0.006596375061260405,0.0143502472387702,0.695
-holdout,combined - billing,recall_at_top10,-0.016666666666666677,-0.11539855072463769,0.08572660098522167,0.341
-holdout,combined - billing,recall_at_top20,-0.033333333333333326,-0.19697503201024327,0.13570338983050836,0.294
-holdout,engagement - billing,average_precision,0.005987981671057067,-0.00344148304143455,0.02548556599595401,0.892
-holdout,engagement - billing,recall_at_top10,0.016666666666666663,-0.08572660098522167,0.12677336747759282,0.575
-holdout,engagement - billing,recall_at_top20,0.0,-0.14522078265468005,0.1607142857142857,0.501
-holdout,combined - engagement,average_precision,-0.0036574262764197396,-0.015361459937373832,0.0016644172646381637,0.075
-holdout,combined - engagement,recall_at_top10,-0.03333333333333334,-0.10909801136363637,0.051724137931034475,0.15
-holdout,combined - engagement,recall_at_top20,-0.033333333333333326,-0.16666666666666666,0.0714285714285714,0.19
+period,role,comparison,metric,estimate,ci_low,ci_high,share_above_zero
+backtest_pooled,model,none (Dummy prior),average_precision,0.026407191650801055,0.022450991251966514,0.030980455571206746,
+backtest_pooled,model,none (Dummy prior),recall_at_top10,0.11170212765957446,0.07252827321642089,0.16043496944232238,
+backtest_pooled,model,none (Dummy prior),recall_at_top20,0.22872340425531915,0.16834810739938433,0.29,
+backtest_pooled,model,health_score (Equal-weight rank rule),average_precision,0.03360130655552212,0.027744947452641902,0.04536729826606954,
+backtest_pooled,model,health_score (Equal-weight rank rule),recall_at_top10,0.13297872340425532,0.08999867724867724,0.1871986729008595,
+backtest_pooled,model,health_score (Equal-weight rank rule),recall_at_top20,0.26063829787234044,0.20202072538860102,0.3166048496450506,
+backtest_pooled,model,billing (Gradient Boosting (shallow)),average_precision,0.026839223273059844,0.022407426680414788,0.03311191932910058,
+backtest_pooled,model,billing (Gradient Boosting (shallow)),recall_at_top10,0.12234042553191489,0.06913449848024317,0.16256380200605378,
+backtest_pooled,model,billing (Gradient Boosting (shallow)),recall_at_top20,0.22340425531914893,0.15475,0.2787213114754098,
+backtest_pooled,model,engagement (Logistic Regression),average_precision,0.03109708629959191,0.025907073508153484,0.038666426846593015,
+backtest_pooled,model,engagement (Logistic Regression),recall_at_top10,0.1276595744680851,0.08378724394785847,0.17802449513836946,
+backtest_pooled,model,engagement (Logistic Regression),recall_at_top20,0.25,0.18776455588610286,0.3230882352941177,
+backtest_pooled,model,combined (Gradient Boosting (regularised)),average_precision,0.03097074926458733,0.02595307812698756,0.039866872608231116,
+backtest_pooled,model,combined (Gradient Boosting (regularised)),recall_at_top10,0.1276595744680851,0.08020855614973262,0.17585714285714285,
+backtest_pooled,model,combined (Gradient Boosting (regularised)),recall_at_top20,0.22340425531914893,0.15427472527472527,0.2741958525345622,
+backtest_pooled,model,combined_trends (Gradient Boosting (shallow)),average_precision,0.032120826246916326,0.02537530806804311,0.04797803269296405,
+backtest_pooled,model,combined_trends (Gradient Boosting (shallow)),recall_at_top10,0.15425531914893617,0.09843010813246227,0.19889577021327154,
+backtest_pooled,model,combined_trends (Gradient Boosting (shallow)),recall_at_top20,0.24468085106382978,0.18333333333333332,0.3043594512903976,
+backtest_pooled,model,all (Gradient Boosting (shallow)),average_precision,0.028729773003097786,0.023616873548856363,0.037951966465879006,
+backtest_pooled,model,all (Gradient Boosting (shallow)),recall_at_top10,0.13297872340425532,0.08761837688803643,0.18421420170538075,
+backtest_pooled,model,all (Gradient Boosting (shallow)),recall_at_top20,0.22340425531914893,0.1623001273524834,0.2771972279392848,
+backtest_pooled,model,all_no_nps (Gradient Boosting (shallow)),average_precision,0.02994957284262606,0.02433163683618998,0.04083069947793664,
+backtest_pooled,model,all_no_nps (Gradient Boosting (shallow)),recall_at_top10,0.13297872340425532,0.08736808780075982,0.18234358277168725,
+backtest_pooled,model,all_no_nps (Gradient Boosting (shallow)),recall_at_top20,0.22340425531914893,0.16939673865903374,0.2908375850340136,
+backtest_pooled,declared,combined - billing,average_precision,0.004131525991527486,-0.00041890371982275174,0.01101006319086999,0.959
+backtest_pooled,declared,combined - billing,recall_at_top10,0.0053191489361702066,-0.04878048780487804,0.06633503401360542,0.626
+backtest_pooled,declared,combined - billing,recall_at_top20,0.0,-0.07368939590355202,0.07145632864544782,0.448
+backtest_pooled,declared,combined_trends - combined,average_precision,0.0011500769823289958,-0.005632280146154859,0.01579950004461658,0.65
+backtest_pooled,declared,combined_trends - combined,recall_at_top10,0.026595744680851074,-0.03488882088943289,0.07036892110827359,0.731
+backtest_pooled,declared,combined_trends - combined,recall_at_top20,0.021276595744680854,-0.03590206185567009,0.09193834459459456,0.764
+backtest_pooled,declared,all - combined_trends,average_precision,-0.00339105324381854,-0.012336715024644734,-0.0005044692638476025,0.009
+backtest_pooled,declared,all - combined_trends,recall_at_top10,-0.021276595744680854,-0.044692737430167606,0.017047889610389593,0.146
+backtest_pooled,declared,all - combined_trends,recall_at_top20,-0.021276595744680854,-0.06500221893491127,0.017057914673046255,0.108
+backtest_pooled,declared,all - health_score,average_precision,-0.004871533552424333,-0.015879205601731387,0.004816579207075098,0.137
+backtest_pooled,declared,all - health_score,recall_at_top10,0.0,-0.07067158385093167,0.07103825136612023,0.464
+backtest_pooled,declared,all - health_score,recall_at_top20,-0.037234042553191515,-0.1229072685447973,0.04951732673267324,0.166
+backtest_pooled,exploratory,engagement - billing,average_precision,0.004257863026532065,-0.0019456280538938297,0.010807888411666165,0.927
+backtest_pooled,exploratory,engagement - billing,recall_at_top10,0.0053191489361702066,-0.058224526369687654,0.0918578894972623,0.624
+backtest_pooled,exploratory,engagement - billing,recall_at_top20,0.026595744680851074,-0.047358665430954607,0.12857351712614873,0.77
+backtest_pooled,exploratory,combined - engagement,average_precision,-0.00012633703500457977,-0.0070444026073599834,0.007858439142929368,0.489
+backtest_pooled,exploratory,combined - engagement,recall_at_top10,0.0,-0.07186972957255017,0.0638422296876944,0.434
+backtest_pooled,exploratory,combined - engagement,recall_at_top20,-0.026595744680851074,-0.12569754926312307,0.051579847343378254,0.195
+backtest_pooled,exploratory,all_no_nps - combined_trends,average_precision,-0.002171253404290266,-0.009399291458580566,0.00047281083957993595,0.063
+backtest_pooled,exploratory,all_no_nps - combined_trends,recall_at_top10,-0.021276595744680854,-0.04945737963693764,0.02010050251256279,0.176
+backtest_pooled,exploratory,all_no_nps - combined_trends,recall_at_top20,-0.021276595744680854,-0.046875,0.026062668010752688,0.213
+holdout,model,none (Dummy prior),average_precision,0.03248511099079589,0.02467811158798283,0.040930004035707554,
+holdout,model,none (Dummy prior),recall_at_top10,0.08333333333333333,0.018518518518518517,0.1538732394366197,
+holdout,model,none (Dummy prior),recall_at_top20,0.13333333333333333,0.05555555555555555,0.21431318681318678,
+holdout,model,health_score (Equal-weight rank rule),average_precision,0.036188531363130175,0.02650899330167242,0.05426455112620021,
+holdout,model,health_score (Equal-weight rank rule),recall_at_top10,0.1,0.030724637681159423,0.18,
+holdout,model,health_score (Equal-weight rank rule),recall_at_top20,0.2,0.10712386018237081,0.3091017316017316,
+holdout,model,billing (Gradient Boosting (shallow)),average_precision,0.03134973452196902,0.02306900519822053,0.043814474004114506,
+holdout,model,billing (Gradient Boosting (shallow)),recall_at_top10,0.08333333333333333,0.01300000000000002,0.14035087719298245,
+holdout,model,billing (Gradient Boosting (shallow)),recall_at_top20,0.2,0.08471045197740112,0.3051106883431339,
+holdout,model,engagement (Logistic Regression),average_precision,0.040179710691588724,0.028859266572934864,0.06054501433846362,
+holdout,model,engagement (Logistic Regression),recall_at_top10,0.11666666666666667,0.036347402597402594,0.2,
+holdout,model,engagement (Logistic Regression),recall_at_top20,0.25,0.15093693460842594,0.3728876802428535,
+holdout,model,combined (Gradient Boosting (regularised)),average_precision,0.04812328160610972,0.03366357339671327,0.07681684671437174,
+holdout,model,combined (Gradient Boosting (regularised)),recall_at_top10,0.21666666666666667,0.11538461538461539,0.32142857142857145,
+holdout,model,combined (Gradient Boosting (regularised)),recall_at_top20,0.3333333333333333,0.22413149768399382,0.47619047619047616,
+holdout,model,combined_trends (Gradient Boosting (shallow)),average_precision,0.04346513712838032,0.03156947378526733,0.06370454265859528,
+holdout,model,combined_trends (Gradient Boosting (shallow)),recall_at_top10,0.1,0.03571428571428571,0.18967569786535302,
+holdout,model,combined_trends (Gradient Boosting (shallow)),recall_at_top20,0.35,0.2127498388136686,0.4464618869936034,
+holdout,model,all (Gradient Boosting (shallow)),average_precision,0.044466443629684944,0.03168990489324469,0.06570845401479933,
+holdout,model,all (Gradient Boosting (shallow)),recall_at_top10,0.13333333333333333,0.05263157894736842,0.22000847457627118,
+holdout,model,all (Gradient Boosting (shallow)),recall_at_top20,0.31666666666666665,0.2033898305084746,0.44005769230769226,
+holdout,model,all_no_nps (Gradient Boosting (shallow)),average_precision,0.04461621183387334,0.0324671313788684,0.06594330086611161,
+holdout,model,all_no_nps (Gradient Boosting (shallow)),recall_at_top10,0.15,0.057971014492753624,0.23735593220338977,
+holdout,model,all_no_nps (Gradient Boosting (shallow)),recall_at_top20,0.3333333333333333,0.20628306878306876,0.43864852809991073,
+holdout,declared,combined - billing,average_precision,0.0167735470841407,0.0064815618822833205,0.03817142534418912,1.0
+holdout,declared,combined - billing,recall_at_top10,0.13333333333333336,0.04613636363636364,0.25012254901960773,0.997
+holdout,declared,combined - billing,recall_at_top20,0.1333333333333333,0.016380431954202464,0.2978723404255319,0.978
+holdout,declared,combined_trends - combined,average_precision,-0.004658144477729401,-0.022687556356368793,0.0070120212025241565,0.224
+holdout,declared,combined_trends - combined,recall_at_top10,-0.11666666666666667,-0.21052631578947367,0.0,0.018
+holdout,declared,combined_trends - combined,recall_at_top20,0.016666666666666663,-0.16326530612244894,0.11480191256830596,0.341
+holdout,declared,all - combined_trends,average_precision,0.0010013065013046232,-0.002442340543940578,0.0050287107939585235,0.712
+holdout,declared,all - combined_trends,recall_at_top10,0.033333333333333326,-0.03278688524590165,0.0877584586466165,0.649
+holdout,declared,all - combined_trends,recall_at_top20,-0.033333333333333326,-0.0882615546218487,0.08203667685468177,0.381
+holdout,declared,all - health_score,average_precision,0.00827791226655477,-0.005341733921502989,0.02290942494969924,0.867
+holdout,declared,all - health_score,recall_at_top10,0.033333333333333326,-0.076953125,0.14285714285714285,0.669
+holdout,declared,all - health_score,recall_at_top20,0.11666666666666664,-0.01785714285714285,0.2581513647642679,0.938
+holdout,exploratory,engagement - billing,average_precision,0.008829976169619703,-0.00038107354213281146,0.02678901804019101,0.971
+holdout,exploratory,engagement - billing,recall_at_top10,0.03333333333333334,-0.06779661016949153,0.14814814814814814,0.743
+holdout,exploratory,engagement - billing,recall_at_top20,0.04999999999999999,-0.1016949152542373,0.2222701149425287,0.754
+holdout,exploratory,combined - engagement,average_precision,0.007943570914520998,-0.005940646873392495,0.026668425439678484,0.876
+holdout,exploratory,combined - engagement,recall_at_top10,0.1,-0.017543859649122806,0.2238870303654143,0.934
+holdout,exploratory,combined - engagement,recall_at_top20,0.08333333333333331,-0.0535957792207792,0.23636363636363633,0.857
+holdout,exploratory,all_no_nps - combined_trends,average_precision,0.00115107470549302,-0.00247696059779475,0.006652599349456875,0.723
+holdout,exploratory,all_no_nps - combined_trends,recall_at_top10,0.04999999999999999,-0.01999999999999999,0.09840163934426227,0.79
+holdout,exploratory,all_no_nps - combined_trends,recall_at_top20,-0.016666666666666663,-0.08001612903225808,0.08622563718140928,0.427
