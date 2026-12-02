@@ -4,7 +4,7 @@
 
 **Research question:** Does product engagement information improve next-month SaaS churn prediction and customer-risk prioritization beyond traditional subscription and billing information?
 
-This project investigates customer-month records from a **synthetic** B2B SaaS dataset. It compares subscription/billing, product-engagement, and combined feature groups. Instead of emphasizing accuracy alone, it evaluates a decision problem: *If a customer-success team can review only the top 20% of accounts by estimated churn risk each month, how many actual future churners are identified?*
+This project investigates customer-month records from a **synthetic** B2B SaaS dataset. It compares subscription/billing, product-engagement, and combined feature groups. Instead of emphasizing accuracy alone, it evaluates a decision problem: *If a customer-success team can review only the top 10% or 20% of accounts by estimated churn risk each month, how many actual future churners are identified, and is a learned model better than a simple health-score rule?*
 
 ## Data and source
 
@@ -14,62 +14,82 @@ This project investigates customer-month records from a **synthetic** B2B SaaS d
 - Exclude rows already churned and the final month (future outcomes cannot be verified): **74,817** eligible records, including **1,056** next-month churn events (**1.41%**).
 - Audits: zero missing values, zero duplicate customer-month keys; `mrr` duplicates `monthly_price` and is excluded from the model.
 
-## Questions and preliminary hypotheses
+## Questions and hypotheses
 
-1. **H1**: Usage signals add predictive information beyond subscription and billing information.
-2. **H2**: Historical changes in usage may improve ranking beyond current engagement levels (not yet tested).
-3. **H3**: Better predictive ranking can improve top-20%-capacity customer review compared with simple baselines.
+All four tests were fixed in `docs/decisions.md` before the models were run.
+
+1. **H1**: Engagement signals add predictive information beyond subscription and billing data.
+2. **H2**: Changes in usage over time add information beyond current usage levels.
+3. **H3**: Experience signals (support tickets, NPS, incidents) add information beyond usage.
+4. **Model vs rule**: A learned model ranks churn risk better than a simple health-score rule.
 
 ## Approach and safeguards
 
-**Feature groups:**
+**Feature ladder** (each step adds one source of information):
 
-| Group | Included features |
+| Step | Added features |
 |---|---|
 | Billing | tenure, plan, monthly price, payment failures |
-| Engagement | sessions, feature usage score, active seats |
-| Combined | Billing + engagement |
+| Billing + engagement | sessions, feature usage score, active seats |
+| + usage trends | for sessions and feature usage: change from last month; current value minus the customer's own prior 3-month average; a flag for customers with no history |
+| + experience signals | support tickets, NPS score, product incident (current month) |
 
-**Models:** Dummy prior baseline, Logistic Regression, Decision Tree, Random Forest. Standardization and one-hot encoding are inside a scikit-learn `Pipeline` fitted on training months only.
+Trend features use only the same customer's current and earlier months and are built before any time split (`src/features.py`).
+
+**Health-score rule (no machine learning):** the average of three within-month percentile ranks: low usage, payment failures, support tickets. Equal weights, nothing fitted. This is the baseline a customer-success team could run today.
+
+**Models:** Dummy prior, Logistic Regression, Decision Tree, Random Forest, and gradient boosting with three settings fixed in advance. Standardization and one-hot encoding are inside a scikit-learn `Pipeline` fitted on training months only. No class rebalancing.
 
 **Evaluation protocol** (details and reasons in `docs/decisions.md`):
-- **Primary — rolling-origin backtest:** four 3-month windows (Jul 2024–Jun 2025). Each is scored by models trained on all months up to one month before it; the gap keeps every training label (next-month churn) outside the scored window. Predictions from the 12 scored months are pooled.
-- **Model choice:** per feature group, the model with the highest mean backtest AP (Logistic Regression in all three groups).
-- **Later holdout:** chosen models are refit on all months up to Jun 2025, July is skipped, and Aug–Nov 2025 is scored once. This period was inspected during earlier development, so it is a later check, **not** an untouched test set.
-- **Uncertainty:** 95% intervals from a bootstrap that resamples whole customers (1,000 draws), paired across feature groups.
+- **Primary: rolling-origin backtest.** Four 3-month windows (Jul 2024–Jun 2025). Each is scored by models trained on all months up to one month before it; the gap keeps every training label (next-month churn) outside the scored window. Predictions from the 12 scored months are pooled (597 churners).
+- **Model choice:** per feature set, the model with the highest mean backtest AP. Logistic Regression won in every feature set; every boosting setting lost to it.
+- **Previously inspected later-period evaluation:** chosen models are refit on all months up to Jun 2025, July is skipped, and Aug–Nov 2025 is scored (266 churners). This period was inspected during earlier development, so it is **not** an untouched holdout. All choices were made on the backtest before it was scored again. (Result files label it `holdout`.)
+- **Uncertainty:** 95% intervals from a bootstrap that resamples whole customers (1,000 draws), paired across models.
 
-**Metrics:** Average Precision (AP) and Recall@Top10% / Top20% (top accounts chosen within each month, captured churners pooled over months) are central; Precision@Top k%, F1 at threshold 0.5, and Brier score are supplementary. Churn is so rare that a 0.5 threshold predicts no churners (F1 = 0) even when the ranking is informative.
+**Metrics:** Recall@Top10% / Top20% (top accounts chosen within each month, captured churners pooled over months) and Average Precision are central; Precision@Top k%, F1 at threshold 0.5, and Brier score are supplementary. Churn is so rare that a 0.5 threshold predicts no churners (F1 = 0) even when the ranking is informative.
 
 ## Findings — original synthetic dataset
 
 > **Not sample/demo results.** Produced by `python main.py --full`. Sources: [`results/full/intervals.csv`](results/full/intervals.csv), [`results.csv`](results/full/results.csv), [`backtest_folds.csv`](results/full/backtest_folds.csv), [`model_selection.csv`](results/full/model_selection.csv); figure [`recall_by_feature_group.png`](results/full/recall_by_feature_group.png).
 
-Share of next-month churners captured, with 95% customer-clustered intervals:
+Share of next-month churners captured, with 95% customer-clustered intervals (all learned models are Logistic Regression):
 
-| Features | Backtest Recall@Top10% (597 churners) | Backtest Recall@Top20% | Holdout Recall@Top10% (266 churners) | Holdout Recall@Top20% |
+| Features | Backtest @10% | Backtest @20% | Later period @10% | Later period @20% |
 |---|---:|---:|---:|---:|
-| Dummy prior* | 9.4% | 20.1% | 10.9% | 18.4% |
+| Random (Dummy)* | 9.4% | 20.1% | 10.9% | 18.4% |
+| Health-score rule (no ML) | 40.5% [36.7, 44.8] | 62.0% [58.2, 66.3] | 42.1% [35.6, 48.2] | 62.4% [56.1, 68.3] |
 | Billing | 22.8% [19.4, 26.1] | 36.7% [33.2, 40.8] | 26.7% [21.0, 31.7] | 39.5% [33.5, 45.4] |
-| Engagement | 39.5% [35.7, 43.3] | 61.8% [57.6, 65.5] | 33.8% [28.4, 39.4] | 52.6% [47.6, 58.8] |
-| Combined | **43.4% [39.6, 47.9]** | **63.5% [59.2, 67.4]** | **38.3% [32.0, 44.0]** | **59.4% [53.1, 64.8]** |
+| Engagement only (reference) | 39.5% [35.7, 43.3] | 61.8% [57.6, 65.5] | 33.8% [28.4, 39.4] | 52.6% [47.6, 58.8] |
+| Billing + engagement | 43.4% [39.6, 47.9] | 63.5% [59.2, 67.4] | 38.3% [32.0, 44.0] | 59.4% [53.1, 64.8] |
+| + usage trends | 44.6% [40.3, 48.4] | 65.5% [61.3, 69.3] | 38.7% [32.5, 44.6] | 60.2% [53.9, 65.1] |
+| + experience signals (all) | 47.7% [43.3, 51.6] | 65.8% [62.0, 70.0] | 43.2% [36.2, 48.6] | 65.4% [59.8, 70.5] |
 
 \*The Dummy gives every account the same score, so its selection is a seeded random draw (expected ≈ 10% / 20%).
 
-Paired differences (percentage points, 95% interval):
+Paired differences in percentage points (95% interval). An interval that excludes zero indicates a difference beyond customer-level sampling noise:
 
-| Contrast | Backtest @10% | Backtest @20% | Holdout @10% | Holdout @20% |
+| Test | Backtest @10% | Backtest @20% | Later period @10% | Later period @20% |
 |---|---:|---:|---:|---:|
-| Combined − billing | +20.6 [16.9, 25.1] | +26.8 [21.4, 30.7] | +11.7 [5.2, 18.4] | +19.9 [12.4, 26.8] |
-| Engagement − billing | +16.8 [11.6, 21.8] | +25.1 [19.0, 29.8] | +7.1 [−0.4, 15.4] | +13.2 [5.3, 22.1] |
-| Combined − engagement | +3.9 [0.7, 7.7] | +1.7 [−1.7, 5.3] | +4.5 [−0.4, 9.1] | +6.8 [1.4, 10.3] |
+| H1: engagement adds to billing | +20.6 [16.9, 25.1] | +26.8 [21.4, 30.7] | +11.7 [5.2, 18.4] | +19.9 [12.4, 26.8] |
+| H2: usage trends add | +1.2 [−1.2, 3.0] | +2.0 [0.2, 4.0] | +0.4 [−2.7, 3.9] | +0.8 [−2.2, 3.5] |
+| H3: experience signals add | +3.2 [0.0, 5.9] | +0.3 [−2.1, 3.5] | +4.5 [−0.4, 9.1] | +5.3 [2.2, 9.1] |
+| Full model − health-score rule | +7.2 [2.7, 10.3] | +3.9 [0.2, 7.6] | +1.1 [−4.4, 5.7] | +3.0 [−2.4, 8.8] |
+| *Exploratory:* experience without NPS | +1.7 [−1.1, 5.1] | +1.5 [−1.2, 4.6] | +4.9 [−0.4, 9.4] | +4.9 [1.4, 9.0] |
 
-Adding engagement to billing raised the share of churners captured in every comparison, and the interval excludes zero in all four. The extra value of billing on top of engagement is small and not consistent. Precision stays low: of the accounts the combined model selects at 10% capacity, only 5.5% (backtest) and 6.3% (holdout) churn the next month.
+**What the evidence supports**
 
-These are **predictive associations** in a simulated dataset, not evidence that an intervention will prevent churn. Previous fixed-split results are kept in `results/full/archive_fixed_split_v1/` for comparison.
+- **H1 supported.** Adding engagement to billing raised the share of churners captured in both periods and at both capacities. The gain was smaller in the later period (+11.7 points at 10%) than in the backtest (+20.6).
+- **H2 not supported.** Usage trends added two points or less; three of four intervals include zero.
+- **H3 mixed.** Experience signals helped in some comparisons but not consistently: in the backtest only at 10% capacity (borderline), in the later period only at 20%. Whether the gain needs NPS is also inconsistent between periods (exploratory row).
+- **A simple rule comes close to the model.** The health-score rule captured 40.5% (backtest) and 42.1% (later period) of churners at 10% capacity with no training. The full model beat it by 7.2 points in the backtest, but in the later period the difference (+1.1 points) is indistinguishable from zero.
+- **Simple beats complex.** Logistic Regression beat the Decision Tree, Random Forest and all three boosting settings in every feature set.
+- **Precision is low.** Of the accounts the full model selects at 10% capacity, 6.1% (backtest) and 7.1% (later period) churn the next month.
+
+These are **predictive associations** in a simulated dataset, not evidence that any intervention prevents churn. Earlier results are kept in `results/full/archive_*/` for comparison.
 
 ## Environment and setup
 
-Tested with **Python 3.14.7 on macOS (CPU only)** using the dependencies pinned in `requirements.txt`. Measured on 2026-12-02: `python main.py` took 17 s (peak memory 223 MB); `python main.py --full` took 112 s (296 MB), mostly the bootstrap. Tests: `python -m pytest -q`. No GPU, API key, or paid service is necessary for the offline demo. No required system packages beyond a working Python toolchain.
+Tested with **Python 3.14.7 on macOS (CPU only)** using the dependencies pinned in `requirements.txt`. Measured on 2026-12-02: `python main.py` took 39 s; `python main.py --full` took 164 s (peak memory 355 MB), mostly the bootstrap. Tests: `python -m pytest -q`. No GPU, API key, or paid service is necessary for the offline demo. No required system packages beyond a working Python toolchain.
 
 ```bash
 python3 -m venv .venv
@@ -105,10 +125,11 @@ eas510-project2-yokibhac/
 │
 ├── src/
 │   ├── __init__.py
-│   ├── pipeline.py             # Data preparation, models, ranking metrics
-│   └── protocol.py             # Rolling backtest, holdout, clustered bootstrap
+│   ├── features.py             # Usage-trend features (past months only)
+│   ├── pipeline.py             # Data preparation, models, health-score rule, metrics
+│   └── protocol.py             # Rolling backtest, later-period check, clustered bootstrap
 │
-├── tests/                      # pytest checks: gaps, top-k selection, bootstrap
+├── tests/                      # pytest: gaps, no look-ahead, top-k, health score, bootstrap
 │
 ├── data/
 │   ├── download.py             # Download dataset from Hugging Face
@@ -138,9 +159,9 @@ eas510-project2-yokibhac/
 
 - The data are synthetic; results should not be generalized to real businesses without external validation.
 - The same customers contribute observations in multiple periods; this models future months for known accounts, not performance on entirely unseen businesses.
-- An earlier fixed-split protocol was replaced by the rolling backtest; the holdout period had been inspected under that earlier protocol.
-- Choosing the best of three models on the backtest makes pooled backtest numbers slightly optimistic; the holdout is the check.
-- Future work: usage-trend features (H2), experience signals (tickets, NPS, incidents), gradient boosting vs a rule-based health score, error analysis by plan, and customer prioritization strategies. If time permits, develop an intelligent agent that generates personalized retention summaries, explains customer churn risks, and suggests potential actions based on customer behavior.
+- An earlier fixed-split protocol was replaced by the rolling backtest; the later period had been inspected under that earlier protocol.
+- Choosing the best of six model settings on the backtest makes pooled backtest numbers slightly optimistic; the later period is the check, and it had been inspected before.
+- Next: calibration table, operational workload table, error analysis by plan, predictor interpretation, and customer prioritization strategies. If time permits, develop an intelligent agent that generates personalized retention summaries, explains customer churn risks, and suggests potential actions based on customer behavior.
 
 
 ## Contributions and AI assistance
