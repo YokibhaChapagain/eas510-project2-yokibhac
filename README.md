@@ -16,7 +16,7 @@ This project investigates customer-month records from a **synthetic** B2B SaaS d
 
 ## Questions and hypotheses
 
-All four tests were fixed in `docs/decisions.md` before the models were run.
+All four tests were fixed before the models were run. [`DECISIONS.md`](DECISIONS.md) records what was tried, what failed, and what changed.
 
 1. **H1**: Engagement signals add predictive information beyond subscription and billing data.
 2. **H2**: Changes in usage over time add information beyond current usage levels.
@@ -40,7 +40,7 @@ Trend features use only the same customer's current and earlier months and are b
 
 **Models:** Dummy prior, Logistic Regression, Decision Tree, Random Forest, and gradient boosting with three settings fixed in advance. Standardization and one-hot encoding are inside a scikit-learn `Pipeline` fitted on training months only. No class rebalancing.
 
-**Evaluation protocol** (details and reasons in `docs/decisions.md`):
+**Evaluation protocol** (reasons in [`DECISIONS.md`](DECISIONS.md)):
 - **Primary: rolling-origin backtest.** Four 3-month windows (Jul 2024–Jun 2025). Each is scored by models trained on all months up to one month before it; the gap keeps every training label (next-month churn) outside the scored window. Predictions from the 12 scored months are pooled (597 churners).
 - **Model choice:** per feature set, the model with the highest mean backtest AP. Logistic Regression won in every feature set; every boosting setting lost to it.
 - **Previously inspected later-period evaluation:** chosen models are refit on all months up to Jun 2025, July is skipped, and Aug–Nov 2025 is scored (266 churners). This period was inspected during earlier development, so it is **not** an untouched holdout. All choices were made on the backtest before it was scored again. (Result files label it `holdout`.)
@@ -85,7 +85,7 @@ Paired differences in percentage points (95% interval). An interval that exclude
 - **Simple beats complex.** Logistic Regression beat the Decision Tree, Random Forest and all three boosting settings in every feature set.
 - **Precision is low.** Of the accounts the full model selects at 10% capacity, 6.1% (backtest) and 7.1% (later period) churn the next month.
 
-These are **predictive associations** in a simulated dataset, not evidence that any intervention prevents churn. Earlier results are kept in `results/full/archive_*/` for comparison.
+These are **predictive associations** in a simulated dataset, not evidence that any intervention prevents churn. Results from earlier protocols are superseded and remain in git history (see `DECISIONS.md`, section 5).
 
 ## Environment and setup
 
@@ -118,6 +118,7 @@ For exploratory charts and research commentary, open `notebooks/01_data_explorat
 eas510-project2-yokibhac/
 ├── README.md                   # Project overview and setup instructions
 ├── report.md                   # Research methodology, results, and discussion
+├── DECISIONS.md                # What was tried, what failed, what changed, and why
 ├── main.py                     # Main entry point for ML experiments
 ├── config.py                   # Model settings, feature groups, and random seed
 ├── requirements.txt            # Pinned Python dependencies
@@ -146,14 +147,9 @@ eas510-project2-yokibhac/
 ├── notebooks/
 │   └── 01_data_exploration.ipynb  # EDA; shows protocol and reads result CSVs
 │
-├── docs/
-│   └── decisions.md            # Dated methodology decisions
-│
 └── results/
     ├── sample/                 # Demonstration outputs (never evidence)
-    └── full/                   # Full-dataset metrics, tables, and figures
-        ├── archive_notebook_v1/     # Superseded notebook outputs (comparison only)
-        └── archive_fixed_split_v1/  # Superseded fixed-split results (comparison only)
+    └── full/                   # Full-dataset metrics, tables, and figures (the only evidence)
 ```
 
 ## Limitations and next steps

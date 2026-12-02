@@ -21,7 +21,7 @@ The [Synthetic B2B SaaS Churn & Revenue Sample](https://huggingface.co/datasets/
 
 ## 4. Methodology
 
-**Design principle.** Every modelling choice and every planned comparison was written into `docs/decisions.md` before the corresponding models were run, and the rolling backtest was reviewed before the later period was scored.
+**Design principle.** Every modelling choice and every planned comparison was fixed before the corresponding models were run (summarised in `DECISIONS.md`), and the rolling backtest was reviewed before the later period was scored.
 
 **Feature ladder.** Each step adds one source of information to the previous one: (1) billing: tenure, plan, price, payment failures; (2) plus engagement: sessions, feature usage, active seats; (3) plus usage trends; (4) plus experience signals: support tickets, NPS score, product incidents. Engagement alone is kept as a reference.
 
