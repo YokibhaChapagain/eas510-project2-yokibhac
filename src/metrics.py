@@ -1,5 +1,6 @@
 """Ranking metrics for rare churn under a fixed monthly review capacity."""
 import numpy as np
+import pandas as pd
 from sklearn.metrics import average_precision_score, brier_score_loss, f1_score
 
 from config import TOP_FRACTIONS
@@ -25,6 +26,24 @@ def top_share_masks(months, scores, tie_breaker, fractions=TOP_FRACTIONS) -> dic
     return masks
 
 
+def customer_resamples(user_ids, rng, draws: int):
+    """Yield row positions for `draws` bootstrap samples of whole customers.
+
+    A customer's months are not independent, so all of their rows are drawn together.
+    """
+    codes = np.asarray(pd.factorize(user_ids)[0])
+    order = np.argsort(codes, kind="stable")
+    rows_of_customer = np.split(order, np.cumsum(np.bincount(codes))[:-1])
+    n = len(rows_of_customer)
+    for _ in range(draws):
+        yield np.concatenate([rows_of_customer[c] for c in rng.integers(0, n, n)])
+
+
+def month_index(months) -> np.ndarray:
+    """Calendar months as integers, so accounts can be grouped by month quickly."""
+    return np.asarray(months).astype("datetime64[M]").astype(int)
+
+
 def evaluate(y, months, tie_breaker, scores, extra=True) -> dict:
     """Ranking metrics for rare churn.
 
@@ -33,7 +52,7 @@ def evaluate(y, months, tie_breaker, scores, extra=True) -> dict:
     """
     y = np.asarray(y, dtype=int)
     scores = np.asarray(scores, dtype=float)
-    months = np.asarray(months).astype("datetime64[M]").astype(int)
+    months = month_index(months)
     positives = int(y.sum())
     out = {"average_precision": float(average_precision_score(y, scores))}
     for fraction, chosen in top_share_masks(months, scores, tie_breaker).items():
@@ -43,9 +62,11 @@ def evaluate(y, months, tie_breaker, scores, extra=True) -> dict:
         out[f"precision_at_top{pct}"] = captured / int(chosen.sum())
         if extra:
             out[f"captured_at_top{pct}"] = captured
+            out[f"selected_at_top{pct}"] = int(chosen.sum())
     if extra:
         out["total_churners"] = positives
         out["customer_months"] = len(y)
+        out["scored_months"] = len(np.unique(months))
         out["f1_at_threshold_0_5"] = float(f1_score(y, (scores >= 0.5).astype(int), zero_division=0))
         out["brier_score"] = float(brier_score_loss(y, scores))
     return out

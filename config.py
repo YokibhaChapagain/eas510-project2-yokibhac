@@ -55,3 +55,33 @@ CONTRASTS = [
     ("combined", "engagement", "exploratory"),
     ("all_no_nps", "combined_trends", "exploratory"),
 ]
+
+# Descriptive analyses of the selected full model (src/analysis.py). Nothing here feeds
+# back into model or feature choices.
+ANALYSIS_FEATURES = "all"
+ANALYSIS_FRACTION = 0.10
+CALIBRATION_BANDS = 10
+N_PERMUTATIONS = 10
+PROFILE_COLUMNS = ["sessions", "feature_usage_score", "active_seats", "payment_failures",
+                   "support_tickets", "nps_score", "tenure_month", "monthly_price"]
+
+# Decision layer (src/decisions.py): how the review list is ordered, and why an account
+# is on it. Fixed before running (see DECISIONS.md); nothing here changes the models.
+REVENUE_COLUMN = "monthly_price"
+STRATEGY_CONTRASTS = [("revenue_weighted", "risk_only"), ("risk_only", "health_rule"),
+                      ("revenue_weighted", "health_rule")]
+SIGNAL_GROUPS = {  # which inputs count towards each customer health profile
+    "low usage": ENGAGEMENT_FEATURES + [f for f in TREND_FEATURES if f != "has_history"],
+    "payment trouble": ["payment_failures"],
+    "support friction": EXPERIENCE_FEATURES,
+}
+PROFILE_DOMINANCE = 0.5  # one group must explain at least half of the added risk
+N_REASONS = 3
+
+# Retention copilot (copilot.py): an opt-in extension that needs an Anthropic API key and
+# network access. Nothing in `python main.py` imports it.
+PLAYBOOK = PROJECT_ROOT / "playbook" / "plays.md"
+COPILOT_MODEL = "claude-fable-5-2"
+COPILOT_PLAYS = 3           # plays retrieved per account
+COPILOT_REVISIONS = 1       # times a blocked draft is sent back with the reasons
+COPILOT_EVAL_ACCOUNTS = 24  # accounts drafted in one evaluation run

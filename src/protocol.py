@@ -4,29 +4,24 @@ customer-clustered bootstrap intervals. Reasons are in DECISIONS.md.
 import numpy as np
 import pandas as pd
 
-from config import (SEED, TARGET, GAP_MONTHS, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
+from config import (SEED, TARGET, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
                     N_BOOTSTRAP, CI_QUANTILES, CONTRASTS)
-from src.data import check_split
-from src.metrics import evaluate
-from src.models import REFERENCES, fit_and_score
+from src.analysis import run_analysis
+from src.data import window_split
+from src.decisions import run_decisions
+from src.metrics import customer_resamples, evaluate
+from src.models import HEALTH_SCORE, REFERENCES, fit_and_score
 
 CI_METRICS = ["average_precision", "recall_at_top10", "recall_at_top20"]
 
 
-def window_split(eligible: pd.DataFrame, first: str, last: str):
-    """Train on every month up to GAP_MONTHS before the window; score the window."""
-    first, last = pd.Timestamp(first), pd.Timestamp(last)
-    cutoff = first - pd.DateOffset(months=GAP_MONTHS + 1)
-    train = eligible[eligible["month"] <= cutoff]
-    test = eligible[eligible["month"].between(first, last)]
-    check_split(train, test)
-    return train, test
-
-
 def metrics_by_candidate(rows: pd.DataFrame, scores: dict, extra=True) -> dict:
     """Metrics for every candidate on the same scored rows."""
-    return {key: evaluate(rows[TARGET], rows["month"], rows["tie_breaker"].to_numpy(), s, extra)
-            for key, s in scores.items()}
+    metrics = {key: evaluate(rows[TARGET], rows["month"], rows["tie_breaker"].to_numpy(), s, extra)
+               for key, s in scores.items()}
+    if extra and HEALTH_SCORE in metrics:  # a rank, not a probability: these two are undefined
+        metrics[HEALTH_SCORE].update(f1_at_threshold_0_5=np.nan, brier_score=np.nan)
+    return metrics
 
 
 def as_table(metrics: dict, **labels) -> pd.DataFrame:
@@ -70,14 +65,9 @@ def bootstrap(rows: pd.DataFrame, scores: dict, rng) -> pd.DataFrame:
 
     Every candidate is scored on the same resample, so differences between them are paired.
     """
-    codes = pd.factorize(rows["user_id"])[0]
-    order = np.argsort(codes, kind="stable")
-    rows_of_customer = np.split(order, np.cumsum(np.bincount(codes))[:-1])
-    n = len(rows_of_customer)
     y, months, ties = rows[TARGET].to_numpy(), rows["month"].to_numpy(), rows["tie_breaker"].to_numpy()
     replicates = []
-    for b in range(N_BOOTSTRAP):
-        idx = np.concatenate([rows_of_customer[c] for c in rng.integers(0, n, n)])
+    for b, idx in enumerate(customer_resamples(rows["user_id"], rng, N_BOOTSTRAP)):
         for (group, model), s in scores.items():
             values = evaluate(y[idx], months[idx], ties[idx], s[idx], extra=False)
             replicates.append({"replicate": b, "features": group, "model": model,
@@ -119,14 +109,16 @@ def backtest_stage(eligible: pd.DataFrame, rng) -> dict:
     point = as_table(metrics_by_candidate(rows, scores), period="backtest_pooled")
     reps = bootstrap(rows, {key: scores[key] for key in chosen}, rng)
     return {"backtest_folds": folds, "model_selection": selection, "results": point,
-            "intervals": intervals(point, reps, "backtest_pooled"), "chosen": chosen}
+            "intervals": intervals(point, reps, "backtest_pooled"), "chosen": chosen,
+            "scored": (rows, scores)}
 
 
 def holdout_stage(eligible: pd.DataFrame, chosen: list, rng) -> dict:
     """Later check: refit the chosen models on all months up to the gap, score once."""
     rows, scores = fit_and_score(*window_split(eligible, *HOLDOUT_WINDOW), keys=chosen)
     point = as_table(metrics_by_candidate(rows, scores), period="holdout")
-    return {"results": point, "intervals": intervals(point, bootstrap(rows, scores, rng), "holdout")}
+    return {"results": point, "intervals": intervals(point, bootstrap(rows, scores, rng), "holdout"),
+            "scored": (rows, scores)}
 
 
 def run_protocol(eligible: pd.DataFrame) -> dict:
@@ -134,9 +126,14 @@ def run_protocol(eligible: pd.DataFrame) -> dict:
     rng = np.random.default_rng(SEED)
     backtest = backtest_stage(eligible, rng)
     holdout = holdout_stage(eligible, backtest["chosen"], rng)
+    results = pd.concat([backtest["results"], holdout["results"]], ignore_index=True)
+    selection = backtest["model_selection"]
+    scored = {"backtest_pooled": backtest["scored"], "holdout": holdout["scored"]}
     return {
         "backtest_folds": backtest["backtest_folds"],
-        "model_selection": backtest["model_selection"],
-        "results": pd.concat([backtest["results"], holdout["results"]], ignore_index=True),
+        "model_selection": selection,
+        "results": results,
         "intervals": pd.concat([backtest["intervals"], holdout["intervals"]], ignore_index=True),
+        **run_analysis(eligible, selection, results, scored),
+        **run_decisions(eligible, selection, scored),
     }
