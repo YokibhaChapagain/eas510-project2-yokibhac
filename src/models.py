@@ -68,6 +68,13 @@ def candidate_specs():
     return specs
 
 
+def scored_rows(test: pd.DataFrame) -> pd.DataFrame:
+    """Identifiers and label of the scored rows, plus a fixed random tie-breaker."""
+    rows = test[["user_id", "month", TARGET]].reset_index(drop=True)
+    rows["tie_breaker"] = np.random.default_rng(SEED).random(len(rows))
+    return rows
+
+
 def fit_and_score(train: pd.DataFrame, test: pd.DataFrame, keys=None):
     """Fit candidates on train and score test.
 
@@ -75,8 +82,7 @@ def fit_and_score(train: pd.DataFrame, test: pd.DataFrame, keys=None):
     tie-breaker; `scores` maps each (group, model) key to its predicted churn risk.
     """
     specs = candidate_specs()
-    rows = test[["user_id", "month", TARGET]].reset_index(drop=True)
-    rows["tie_breaker"] = np.random.default_rng(SEED).random(len(rows))
+    rows = scored_rows(test)
     scores = {}
     for key in keys or specs:
         if key == HEALTH_SCORE:

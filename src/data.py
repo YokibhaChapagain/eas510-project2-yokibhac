@@ -33,3 +33,13 @@ def check_split(train: pd.DataFrame, test: pd.DataFrame):
     for name, df in (("train", train), ("test", test)):
         if df[TARGET].nunique() < 2:
             raise ValueError(f"{name} must contain both target classes")
+
+
+def window_split(eligible: pd.DataFrame, first: str, last: str):
+    """Train on every month up to GAP_MONTHS before the window; score the window."""
+    first, last = pd.Timestamp(first), pd.Timestamp(last)
+    cutoff = first - pd.DateOffset(months=GAP_MONTHS + 1)
+    train = eligible[eligible["month"] <= cutoff]
+    test = eligible[eligible["month"].between(first, last)]
+    check_split(train, test)
+    return train, test

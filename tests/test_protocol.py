@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 
 import config
-from src.data import prepare
-from src.protocol import window_split, bootstrap
+from src.data import prepare, window_split
+from src.protocol import bootstrap
 
 
 def test_window_split_leaves_gap_before_scored_window(make_panel):
