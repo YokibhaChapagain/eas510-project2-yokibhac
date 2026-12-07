@@ -1,10 +1,18 @@
 # Product Engagement and Subscription Behavior for SaaS Churn Prediction
 
-**EAS 510 — The Basics of AI**  
+**EAS 510 — The Basics of AI** · **Author:** Yokibha Chapagain · **Full report:** [report.md](report.md)  
 
 **Research question:** Does product engagement information improve next-month SaaS churn prediction and customer-risk prioritization beyond traditional subscription and billing information?
 
 This project investigates customer-month records from a **synthetic** B2B SaaS dataset. It compares subscription/billing, product-engagement, and combined feature groups. Instead of emphasizing accuracy alone, it evaluates a decision problem: *If a customer-success team can review only the top 10% or 20% of accounts by estimated churn risk each month, how many actual future churners are identified, and is a learned model better than a simple health-score rule?*
+
+The project has three parts:
+
+1. **Prediction:** which accounts are most likely to cancel next month, tested month by month so the model never sees the future (`python main.py`).
+2. **Decision layer:** a monthly worklist for the customer-success team, with a choice between ranking by risk and ranking by revenue at risk, and a short profile of why each account is on the list.
+3. **AI retention copilot (optional):** a local open-weight language model (Qwen3 8B through Ollama, no API key) drafts an outreach email for each listed account from a small retention playbook. A plain-code checker blocks drafts that invent facts, mention risk scores or make offers the playbook does not allow. A fixed workflow is compared with a tool-using agent on the same accounts (`python copilot.py`).
+
+Short answer from the evidence: engagement data help a lot, a simple rule comes close to the model, and the agent did not write better emails than the fixed workflow; a person still needs to read every draft.
 
 ## Data and source
 
@@ -13,6 +21,7 @@ This project investigates customer-month records from a **synthetic** B2B SaaS d
 - Original monthly table: **79,817** observations from **5,000** customers across Jan 2024–Dec 2025.
 - Exclude rows already churned and the final month (future outcomes cannot be verified): **74,817** eligible records, including **1,056** next-month churn events (**1.41%**).
 - Audits: zero missing values, zero duplicate customer-month keys; `mrr` duplicates `monthly_price` and is excluded from the model.
+- Version: Hugging Face revision `06d8ea8b3f70`, retrieved 2026-11-24 by `data/download.py` (recorded in `data/raw/download_info.json`). The data card lists license `other`, so the raw files are not redistributed here.
 
 ## Questions and hypotheses
 
@@ -48,7 +57,7 @@ Trend features use only the same customer's current and earlier months and are b
 
 **Metrics:** Recall@Top10% / Top20% (top accounts chosen within each month, captured churners pooled over months) and Average Precision are central; Precision@Top k%, F1 at threshold 0.5, and Brier score are supplementary. Churn is so rare that a 0.5 threshold predicts no churners (F1 = 0) even when the ranking is informative.
 
-## Findings — original synthetic dataset
+## Findings: original synthetic dataset
 
 > **Not sample/demo results.** Produced by `python main.py --full`. Sources: [`results/full/intervals.csv`](results/full/intervals.csv), [`results.csv`](results/full/results.csv), [`backtest_folds.csv`](results/full/backtest_folds.csv), [`model_selection.csv`](results/full/model_selection.csv); figure [`recall_by_feature_group.png`](results/full/recall_by_feature_group.png).
 
@@ -85,11 +94,21 @@ Paired differences in percentage points (95% interval). An interval that exclude
 - **Simple beats complex.** Logistic Regression beat the Decision Tree, Random Forest and all three boosting settings in every feature set.
 - **Precision is low.** Of the accounts the full model selects at 10% capacity, 6.1% (backtest) and 7.1% (later period) churn the next month.
 
+**What a team would see at 10% capacity** (`operations.csv`, `calibration.csv`, `errors_by_plan.csv`, `churner_profiles.csv`, `permutation_importance.csv`, `coefficients.csv`)
+
+- **Workload.** About 390 to 404 accounts reviewed per month. The full model reaches 23.8 churners per month in the backtest (rule: 20.2) and 28.8 in the later period (rule: 28.0), about 14 to 16 reviews per churner reached.
+- **Probabilities.** Predicted and actual churn agree reasonably well by risk band in the backtest (slightly low in the upper-middle bands); in the later period the model under-predicts (1.33% expected, 1.65% observed) but the ordering holds. The top tenth of accounts by risk holds 43 to 46% of churners.
+- **Who is missed.** The review list leans towards Starter accounts (45.5% of accounts, 61.1% of the list), and Pro churners are reached less often than Starter churners in both periods. Missed churners have only mild warning signs: 22.3 sessions on average against 14.9 for reached churners and 29.9 for all accounts.
+- **Ordering the list** (`strategies.csv`, `strategy_intervals.csv`). Ranking by risk × monthly price instead of risk alone reaches fewer churners (27.1% against 47.7% in the backtest; 28.2% against 43.2% later) but more of the churning monthly revenue (55.3% against 48.7%; 56.6% against 41.1%), and the Starter share of the list falls from 61.1% to 10.8%. It is a trade-off that depends on the team's goal, not a better ranking.
+- **Health profiles** (`health_profiles.csv`, `priority_list.csv`). 77.3% of listed accounts are low usage, 11.8% mixed, 7.2% support friction, 3.7% payment trouble. Churn rates are similar across profiles (5.9% to 8.1%), so a profile suggests the conversation to have, not who is likelier to leave.
+- **Signals.** Feature usage score matters most, then support tickets, sessions and payment failures, each with a stable direction. These are the health-score rule's four signals, which explains why the rule comes close to the model.
+- **Retention copilot** (`copilot_summary.csv`, `copilot_review.csv`; opt-in, local Qwen3 8B, 23 accounts). The fixed workflow passed the checks for 19 drafts and the tool-using agent for 17; the agent was blocked more often (5 against 3), chose a play written for the account's profile less often (12 against 15) and used about three times the input. The checks caught all planted faults, but reading the drafts that passed found a problem they missed in 7 of 19 and 7 of 17 (unsupported wording, comparisons with the usual, an internal score), so a person must read every draft.
+
 These are **predictive associations** in a simulated dataset, not evidence that any intervention prevents churn. Results from earlier protocols are superseded and remain in git history (see `DECISIONS.md`, section 5).
 
 ## Environment and setup
 
-Tested with **Python 3.14.7 on macOS (CPU only)** using the dependencies pinned in `requirements.txt`. Measured on 2026-12-02: `python main.py` took 39 s; `python main.py --full` took 164 s (peak memory 355 MB), mostly the bootstrap. Tests: `python -m pytest -q`. No GPU, API key, or paid service is necessary for the offline demo. No required system packages beyond a working Python toolchain.
+Tested with **Python 3.14.7 on macOS (Apple M4, CPU only)** using the dependencies pinned in `requirements.txt`; not tested on Linux. Fresh clone in a new virtual environment on 2026-12-06: `python main.py` took 76 s with peak memory 282 MB; `python main.py --full` takes about 210 s (peak about 350 MB), mostly the bootstrap. Tests: `python -m pytest -q`. No GPU, API key, or paid service is necessary for the offline demo. No required system packages beyond a working Python toolchain.
 
 ```bash
 python3 -m venv .venv
@@ -98,7 +117,19 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-**Default sample execution:** reads `data/sample/customer_months.csv` (an independent simulation, see [`data/sample/README.md`](data/sample/README.md)) without network access and runs the same protocol as `--full`. It writes `backtest_folds.csv`, `model_selection.csv`, `results.csv`, `intervals.csv` and `run_config.json` to `results/sample/`. Sample numbers demonstrate the workflow only and are never used as evidence. Scores can vary by dependency version; compare using the pinned versions and `run_config.json`.
+**Default sample execution:** reads `data/sample/customer_months.csv` (an independent simulation, see [`data/sample/README.md`](data/sample/README.md)) without network access and runs the same protocol as `--full`. It writes the same tables as the full run (`results.csv`, `intervals.csv`, `backtest_folds.csv`, `model_selection.csv`, six analysis tables, four decision tables and `run_config.json`) to `results/sample/`. Sample numbers demonstrate the workflow only and are never used as evidence. Scores can vary by dependency version; compare using the pinned versions and `run_config.json`.
+
+**Expected sample output** (key rows of [`results/sample/results.csv`](results/sample/results.csv); 11,745 raw rows, 10,995 eligible; 188 backtest and 60 later-period churners). Share of churners captured, higher is better:
+
+| Period | Method | Recall@Top10% | Recall@Top20% | Average precision |
+|---|---|---:|---:|---:|
+| Backtest (pooled) | Dummy (random) | 0.112 | 0.229 | 0.026 |
+| Backtest (pooled) | Health-score rule | 0.133 | 0.261 | 0.034 |
+| Backtest (pooled) | All features (selected model) | 0.133 | 0.223 | 0.029 |
+| Later period | Health-score rule | 0.100 | 0.200 | 0.036 |
+| Later period | All features (selected model) | 0.133 | 0.317 | 0.044 |
+
+A fresh clone reproduced every file in `results/sample/` byte for byte with the pinned versions. With other library versions, expect differences in the third decimal place; with so few churners, gaps between methods on the sample are noise and are not evidence (the demo panel is independent synthetic data, not a subset of the source data).
 
 ### Full-source evaluation (network required once for download)
 
@@ -106,6 +137,27 @@ python main.py
 python data/download.py
 python main.py --full
 ```
+
+### Retention copilot and agent (opt-in; local open-weight model, no API key)
+
+Not part of the required pipeline: `python main.py` never imports it. It drafts outreach for accounts on the priority list and blocks any draft the account's data do not support. The model runs on your machine through [Ollama](https://ollama.com), so no key, account or payment is needed and no data leaves the laptop. Needs about 6 GB of free memory and a one-time 5.2 GB model download.
+
+```bash
+python -m pip install -r requirements-genai.txt
+brew install ollama          # macOS; other systems: see ollama.com
+ollama serve                 # leave running in a second terminal
+ollama pull qwen3:8b
+python copilot.py --full --dry-run     # no model call: retrieval table and one example prompt
+python copilot.py --full --compare     # fixed workflow and agent on the same accounts
+python copilot.py --full --readable    # no model call: saved drafts as a readable document
+```
+
+Two modes, judged by the same checks:
+
+- **Fixed workflow:** retrieve three plays from [`playbook/plays.md`](playbook/plays.md) (TF-IDF), ask `qwen3:8b` for a structured draft with cited claims, check it in plain Python (`src/copilot/checks.py`), and send a blocked draft back once with the reasons.
+- **Agent** (`--agent`): the model first investigates with two read-only tools, writing its own playbook searches and reading the account's earlier months, for at most six turns. It then writes the same structured draft, which passes through the same checks and the same single revision. If it never searches, the code supplies plays so it cannot draft without the playbook.
+
+Outputs go to `results/<mode>/copilot_*.csv` and `copilot_drafts.jsonl`; every email, with what the agent looked up and whether the check let it through, is in [`results/full/copilot_drafts_readable.md`](results/full/copilot_drafts_readable.md). Prompts were adjusted only on separate development accounts (`--dev`, files `copilot_dev_*`) before the single evaluation run. The copilot's tests run offline with a stand-in client and are skipped if `pydantic` is not installed.
 
 ### Notebooks
 
@@ -120,6 +172,9 @@ eas510-project2-yokibhac/
 ├── report.md                   # Research methodology, results, and discussion
 ├── DECISIONS.md                # What was tried, what failed, what changed, and why
 ├── main.py                     # Main entry point for ML experiments
+├── copilot.py                  # Opt-in retention copilot and agent (local model via Ollama)
+├── playbook/plays.md           # Nine retention plays the copilot may recommend
+├── requirements-genai.txt      # Extra pinned dependencies for the copilot only
 ├── config.py                   # Model settings, feature groups, and random seed
 ├── requirements.txt            # Pinned Python dependencies
 ├── .gitignore                  # Files excluded from version control
@@ -129,7 +184,10 @@ eas510-project2-yokibhac/
 │   ├── features.py             # Usage-trend features (past months only)
 │   ├── models.py               # Candidate models and the health-score rule
 │   ├── metrics.py              # Recall/Precision@Top k%, Average Precision
-│   └── protocol.py             # Rolling backtest, later-period check, clustered bootstrap
+│   ├── protocol.py             # Rolling backtest, later-period check, clustered bootstrap
+│   ├── analysis.py             # Workload, calibration, error and signal tables
+│   ├── decisions.py            # List orderings, health profiles, monthly priority list
+│   └── copilot/                # Opt-in extension: retrieval, drafting, agent tools, checks, evaluation
 │
 ├── tests/                      # pytest, one file per src module
 │
@@ -158,9 +216,18 @@ eas510-project2-yokibhac/
 - The same customers contribute observations in multiple periods; this models future months for known accounts, not performance on entirely unseen businesses.
 - An earlier fixed-split protocol was replaced by the rolling backtest; the later period had been inspected under that earlier protocol.
 - Choosing the best of six model settings on the backtest makes pooled backtest numbers slightly optimistic; the later period is the check, and it had been inspected before.
-- Next: calibration table, operational workload table, error analysis by plan, predictor interpretation, and customer prioritization strategies. If time permits, develop an intelligent agent that generates personalized retention summaries, explains customer churn risks, and suggests potential actions based on customer behavior.
+- Revenue at risk uses one month's price, not customer lifetime value, and depends on predicted probabilities that ran low in the later period.
+- The copilot's checks catch wrong numbers, unretrieved plays, unapproved offers, promises and listed internal phrases, but not misleading wording without a number (for example "open tickets") or every way of comparing a customer with others ("typically" slipped through). An 8B local model is weaker than large hosted models; 23 accounts is a small sample.
+
+Next steps for real use:
+
+- Run a randomised outreach test: contact some listed accounts and hold others back, to learn whether outreach changes churn at all.
+- Repeat the analysis on real customer data before trusting any of the effect sizes.
+- Put an approve / edit / reject screen in front of the copilot and log what managers change; the acceptance rate is the measure that matters.
+- Feed the copilot real ticket text and product documentation, so wording such as "open tickets" can be checked and product features cannot be invented.
+- Track the checker's block rate and the review list's recall each month, to notice drift early.
 
 
 ## Contributions and AI assistance
 
-Analysis decisions, code execution, dataset checks, and conclusions are the student's responsibility. AI assistance (ChatGPT, and Claude Code from 2026-12-02) was used for project organization, code drafting, documentation, and debugging. Every reported result is checked against the saved CSV evidence in `results/full/`. See `report.md` for the detailed statement.
+Analysis decisions, code execution, dataset checks, and conclusions are the student's responsibility. AI assistance (ChatGPT, and Claude Code from 2026-12-02) was used for project organization, code drafting and restructuring, running the pipeline during development, tests, documentation, and debugging. Separately, the opt-in copilot runs an open-weight model (Qwen3 8B, locally through Ollama) as a component of the system. Every reported result is checked against the saved CSV evidence in `results/full/`. See `report.md` for the detailed statement.
