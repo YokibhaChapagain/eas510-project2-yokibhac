@@ -78,10 +78,16 @@ SIGNAL_GROUPS = {  # which inputs count towards each customer health profile
 PROFILE_DOMINANCE = 0.5  # one group must explain at least half of the added risk
 N_REASONS = 3
 
-# Retention copilot (copilot.py): an opt-in extension that needs an Anthropic API key and
-# network access. Nothing in `python main.py` imports it.
+# Retention copilot (copilot.py): an opt-in extension that runs an open-weight model
+# locally through Ollama (no API key, no data leaves the machine). main.py never imports it.
 PLAYBOOK = PROJECT_ROOT / "playbook" / "plays.md"
-COPILOT_MODEL = "claude-fable-5-2"
-COPILOT_PLAYS = 3           # plays retrieved per account
-COPILOT_REVISIONS = 1       # times a blocked draft is sent back with the reasons
-COPILOT_EVAL_ACCOUNTS = 24  # accounts drafted in one evaluation run
+COPILOT_MODEL = "qwen3:8b"   # pulled with `ollama pull qwen3:8b`
+COPILOT_THINK = True         # the model reasons before answering: slower, fewer errors in trials
+COPILOT_OPTIONS = {"temperature": 0, "seed": SEED, "num_ctx": 16384,
+                   "num_predict": 6000}  # caps a reply, so a looping model fails fast
+COPILOT_PLAYS = 3            # plays retrieved per account (fixed workflow and each agent search)
+COPILOT_REVISIONS = 1        # times a blocked draft is sent back with the reasons
+COPILOT_AGENT_STEPS = 6      # most tool-calling turns the agent may take before it must write
+COPILOT_HISTORY_MONTHS = 6   # most past months the agent's history tool returns
+COPILOT_EVAL_ACCOUNTS = 24   # accounts drafted in one evaluation run
+COPILOT_DEV_ACCOUNTS = 6     # separate accounts used only while developing the prompts
