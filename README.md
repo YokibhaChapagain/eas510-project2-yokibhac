@@ -59,7 +59,7 @@ Trend features use only the same customer's current and earlier months and are b
 
 ## Findings: original synthetic dataset
 
-> **Not sample/demo results.** Produced by `python main.py --full`. Sources: [`results/full/intervals.csv`](results/full/intervals.csv), [`results.csv`](results/full/results.csv), [`backtest_folds.csv`](results/full/backtest_folds.csv), [`model_selection.csv`](results/full/model_selection.csv); figure [`recall_by_feature_group.png`](results/full/recall_by_feature_group.png).
+> **Not sample/demo results.** Produced by `python main.py --full`. Sources: [`results/full/intervals.csv`](results/full/intervals.csv), [`results.csv`](results/full/results.csv), [`backtest_folds.csv`](results/full/backtest_folds.csv), [`model_selection.csv`](results/full/model_selection.csv); figures [`recall_by_feature_group.png`](results/full/recall_by_feature_group.png) and [`list_ordering_tradeoff.png`](results/full/list_ordering_tradeoff.png), both drawn from these CSVs by [`notebooks/01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb).
 
 Share of next-month churners captured, with 95% customer-clustered intervals (all learned models are Logistic Regression):
 

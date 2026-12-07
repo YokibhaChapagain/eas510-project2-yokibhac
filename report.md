@@ -116,13 +116,11 @@ These are associations. A drop in usage may be a symptom of a decision already m
 
 Three ways to fill the same 10% capacity were defined before running: churn risk alone; risk multiplied by monthly price (expected monthly revenue at risk); and the health-score rule (`strategies.csv`, `strategy_intervals.csv`).
 
-| Ordering (10% capacity) | Churners reached, backtest | Churning revenue reached, backtest | Churners reached, later | Churning revenue reached, later | Starter share of list (backtest) |
-|---|---:|---:|---:|---:|---:|
-| Risk only | 47.7% | 48.7% [41.2, 55.4] | 43.2% | 41.1% [29.5, 51.9] | 61.1% |
-| Risk × price | 27.1% [23.6, 30.8] | 55.3% [48.2, 61.4] | 28.2% [23.0, 33.6] | 56.6% [45.1, 66.9] | 10.8% |
-| Health-score rule | 40.5% | 35.8% [29.9, 43.2] | 42.1% | 36.6% [25.8, 48.5] | 59.2% |
+![Two bar charts at 10% review capacity comparing three list orderings: risk only, risk times price, and the health-score rule. Blue bars show the share of churners reached and orange bars the share of churning revenue reached, with 95% intervals. Risk times price reaches the fewest churners (27 and 28%) but the most churning revenue (55 and 57%).](results/full/list_ordering_tradeoff.png)
 
-Weighting by price trades one goal for another. It reaches about 10 fewer churners per month (−20.6 points [−24.4, −16.1] in the backtest; −15.0 [−20.8, −8.1] later) but more of the monthly revenue that churns (+6.5 points [1.1, 13.0]; +15.5 [4.9, 26.5]), and the list moves from mostly Starter to mostly Pro and Business. Which is right depends on whether the team is measured on accounts or revenue kept; the data cannot decide that. Revenue here is one month's price, not lifetime value, and the ordering relies on probabilities that ran low in the later period (5.2).
+*Figure 2. Churners and churning revenue reached (%, higher is better) by list ordering at 10% capacity, with 95% customer-clustered intervals; exact values and the Starter share of each list are in Appendix Table A6.*
+
+Weighting by price trades one goal for another. It reaches about 10 fewer churners per month (−20.6 points [−24.4, −16.1] in the backtest; −15.0 [−20.8, −8.1] later) but more of the monthly revenue that churns (+6.5 points [1.1, 13.0]; +15.5 [4.9, 26.5]), and the share of Starter accounts on the list falls from 61% to 11%. Which is right depends on whether the team is measured on accounts or revenue kept; the data cannot decide that. Revenue here is one month's price, not lifetime value, and the ordering relies on probabilities that ran low in the later period (5.2).
 
 **Health profiles.** Each listed account is labelled by the signal group that adds most to its risk (coefficient times the account's standardised value), or "mixed" if no group explains half (`health_profiles.csv`). In the backtest list, 77.3% are low usage, 11.8% mixed, 7.2% support friction and 3.7% payment trouble. Churn rates are similar across profiles (5.9% to 8.1%), so a profile suggests which conversation to have, not who is more likely to leave. Payment-trouble accounts are few (173, 14 churners) but pay most ($677 a month on average against $147 for low usage). In the later period the other profiles hold under 100 accounts each, so no conclusion is drawn for them. `priority_list.csv` is the worklist for the latest month: risk, revenue at risk, profile and the three signals raising risk most.
 
@@ -225,3 +223,11 @@ Detailed tables behind sections 5.1–5.4, from the same `results/full/` files.
 | Pro | 35.9% | 25.2% | 181 | 65 | 35.9% | 32 / 85 |
 | Business | 16.8% | 11.3% | 61 | 29 | 47.5% | 10 / 30 |
 | Enterprise | 1.8% | 2.4% | 10 | 8 | 80.0% | 2 / 4 |
+
+**Table A6.** List orderings at 10% capacity (`strategies.csv`, `strategy_intervals.csv`).
+
+| Ordering (10% capacity) | Churners reached, backtest | Churning revenue reached, backtest | Churners reached, later | Churning revenue reached, later | Starter share of list (backtest) |
+|---|---:|---:|---:|---:|---:|
+| Risk only | 47.7% | 48.7% [41.2, 55.4] | 43.2% | 41.1% [29.5, 51.9] | 61.1% |
+| Risk × price | 27.1% [23.6, 30.8] | 55.3% [48.2, 61.4] | 28.2% [23.0, 33.6] | 56.6% [45.1, 66.9] | 10.8% |
+| Health-score rule | 40.5% | 35.8% [29.9, 43.2] | 42.1% | 36.6% [25.8, 48.5] | 59.2% |
