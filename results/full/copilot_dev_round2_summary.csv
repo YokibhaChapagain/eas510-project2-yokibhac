@@ -1,0 +1,17 @@
+measure,workflow,agent
+accounts attempted,6.0,6.0
+structured output returned,5.0,6.0
+a play for the account's profile was shown,3.0,5.0
+chosen play fits the profile,2.0,5.0
+claims made,18.0,17.0
+claims supported by the data,15.0,17.0
+drafts passing every check first time,4.0,1.0
+drafts passing after one revision,4.0,3.0
+drafts blocked,1.0,3.0
+planted faults,24.0,18.0
+planted faults caught,24.0,18.0
+agent playbook searches,0.0,6.0
+agent history lookups,0.0,3.0
+input tokens,6800.0,42457.0
+output tokens,22313.0,21113.0
+minutes,23.6,21.8

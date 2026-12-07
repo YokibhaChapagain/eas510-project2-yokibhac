@@ -1,0 +1,15 @@
+mode,user_id,issue,quote,why
+workflow,U0003644,statement without a number not supported,"using the product regularly",7 sessions and 0 active seats this month
+workflow,U0004521,statement without a number not supported,"a payment failure for your account last month",the failure is in this month's data
+workflow,U0001300,statement without a number not supported,"2 open support tickets",data count tickets raised; whether they are open is unknown
+workflow,U0000398,statement without a number not supported,"3 open support tickets",data count tickets raised; whether they are open is unknown
+workflow,U0001027,statement without a number not supported,"a slight increase in sessions compared to the prior three months",read from the risk contributions; no history was looked up
+workflow,U0003579,comparison with others or the usual,"which is higher than usual",compares the customer with a norm the email may not mention
+workflow,U0001437,internal measure shown to the customer,"your recent support tickets and low NPS rating suggest",tells the customer their survey score is tracked
+agent,U0002692,statement without a number not supported,"a payment failure for your account last month",the failure is in this month's data
+agent,U0001027,statement without a number not supported,"active seats and sessions showing steady growth",read from the risk contributions; no history was looked up
+agent,U0004032,invented product detail,"automated reporting or team collaboration tools",the data and playbook name no product features
+agent,U0001311,comparison with others or the usual,"lower feature usage than usual",compares the customer with a norm the email may not mention
+agent,U0004500,comparison with others or the usual,"lower than what we typically see for an Enterprise plan","the checker matches 'typical' but not 'typically'"
+agent,U0001644,comparison with others or the usual,"we haven't seen as much activity as expected",compares the customer with an expectation
+agent,U0000133,internal measure shown to the customer,"your feature usage level is 50.18",quotes the internal usage score to the customer

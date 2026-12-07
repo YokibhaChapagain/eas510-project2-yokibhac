@@ -1,0 +1,9 @@
+plan_type,customer_months,selected,churners,caught,share_of_accounts,share_of_selected,recall,period,model
+Business,1478,138,35,6,0.21232581525642868,0.19658119658119658,0.17142857142857143,backtest_pooled,Gradient Boosting (shallow)
+Enterprise,335,31,13,1,0.048125269357850886,0.04415954415954416,0.07692307692307693,backtest_pooled,Gradient Boosting (shallow)
+Pro,2485,215,64,11,0.3569889383709237,0.30626780626780625,0.171875,backtest_pooled,Gradient Boosting (shallow)
+Starter,2663,318,76,7,0.3825599770147967,0.452991452991453,0.09210526315789473,backtest_pooled,Gradient Boosting (shallow)
+Business,407,42,16,2,0.22035733622089876,0.22459893048128343,0.125,holdout,Gradient Boosting (shallow)
+Enterprise,70,22,1,1,0.03789929615592853,0.11764705882352941,1.0,holdout,Gradient Boosting (shallow)
+Pro,662,63,21,3,0.35841905793178125,0.33689839572192515,0.14285714285714285,holdout,Gradient Boosting (shallow)
+Starter,708,60,22,2,0.3833243096913914,0.32085561497326204,0.09090909090909091,holdout,Gradient Boosting (shallow)
