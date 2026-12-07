@@ -2,7 +2,7 @@
 
 **EAS 510 Project 2 — Report**  
 **Author:** Yokibha Chapagain  
-**Status:** Results as of December 5, 2026.
+**Status:** Results as of December 6, 2026.
 
 ## Abstract
 
@@ -10,7 +10,7 @@ Customer-success teams can contact only a fraction of accounts each month, so ch
 
 ## 1. Introduction
 
-**Problem and motivation.** A subscription business loses recurring revenue when customers cancel, and a customer-success team can contact only a limited number of accounts each month. The practical question is therefore not "will this customer churn?" but "which accounts should be reviewed first?" Billing data (plan, price, failed payments) are always available; product usage needs instrumentation. If usage adds little, a team can rank risk with data it already holds.
+**Problem and motivation.** A subscription business loses recurring revenue when customers cancel, and a customer-success team can contact only a limited number of accounts each month. So the practical question is which accounts to review first. Billing data (plan, price, failed payments) are always available; product usage needs instrumentation. If usage adds little, a team can rank risk with data it already holds.
 
 **Scope.** One synthetic B2B SaaS dataset; next-month churn; monthly review lists at 10% and 20% capacity; interpretable models compared with a rule-based baseline. The causal effect of outreach is out of scope. An opt-in extension (5.6) tests drafting outreach for listed accounts with a language model.
 
@@ -21,6 +21,7 @@ Customer-success teams can contact only a fraction of accounts each month, so ch
 Sanchez Ramirez et al. (2024) demonstrated the value of incorporating product usage data into B2B churn prediction. Sanches et al. (2025) explored machine learning approaches for SaaS churn prediction, while Kotan et al. (2025) investigated feature selection to improve predictive performance.
 
 These studies mostly report classification performance on random splits. This project differs in three ways: it evaluates out-of-time with a gap so that no future label informs training; it measures recall at a fixed review capacity rather than accuracy, because churn is rare; and it compares learned models with a rule a team could run without machine learning.
+
 ## 3. Data and initial quality checks
 
 The [Synthetic B2B SaaS Churn & Revenue Sample](https://huggingface.co/datasets/arti199919/synthetic-saas-churn-sample) includes 79,817 customer-month records and 5,000 distinct customers from January 2024 to December 2025. After excluding accounts that had already churned and the final observation month, 74,817 rows are eligible, including 1,056 next-month churn events (1.41%). The analysed version is Hugging Face revision `06d8ea8`, retrieved on 24 November 2026 by `data/download.py`. No missing values or duplicate customer-month keys were detected. The price and MRR columns are identical in all records and therefore the redundant MRR column is excluded.
@@ -121,7 +122,7 @@ Three ways to fill the same 10% capacity were defined before running: churn risk
 | Risk × price | 27.1% [23.6, 30.8] | 55.3% [48.2, 61.4] | 28.2% [23.0, 33.6] | 56.6% [45.1, 66.9] | 10.8% |
 | Health-score rule | 40.5% | 35.8% [29.9, 43.2] | 42.1% | 36.6% [25.8, 48.5] | 59.2% |
 
-Weighting by price is a trade, not an improvement. It reaches about 10 fewer churners per month (−20.6 points [−24.4, −16.1] in the backtest; −15.0 [−20.8, −8.1] later) but more of the monthly revenue that churns (+6.5 points [1.1, 13.0]; +15.5 [4.9, 26.5]), and the list moves from mostly Starter to mostly Pro and Business. Which is right depends on whether the team is measured on accounts or revenue kept; the data cannot decide that. Revenue here is one month's price, not lifetime value, and the ordering relies on probabilities that ran low in the later period (5.2).
+Weighting by price trades one goal for another. It reaches about 10 fewer churners per month (−20.6 points [−24.4, −16.1] in the backtest; −15.0 [−20.8, −8.1] later) but more of the monthly revenue that churns (+6.5 points [1.1, 13.0]; +15.5 [4.9, 26.5]), and the list moves from mostly Starter to mostly Pro and Business. Which is right depends on whether the team is measured on accounts or revenue kept; the data cannot decide that. Revenue here is one month's price, not lifetime value, and the ordering relies on probabilities that ran low in the later period (5.2).
 
 **Health profiles.** Each listed account is labelled by the signal group that adds most to its risk (coefficient times the account's standardised value), or "mixed" if no group explains half (`health_profiles.csv`). In the backtest list, 77.3% are low usage, 11.8% mixed, 7.2% support friction and 3.7% payment trouble. Churn rates are similar across profiles (5.9% to 8.1%), so a profile suggests which conversation to have, not who is more likely to leave. Payment-trouble accounts are few (173, 14 churners) but pay most ($677 a month on average against $147 for low usage). In the later period the other profiles hold under 100 accounts each, so no conclusion is drawn for them. `priority_list.csv` is the worklist for the latest month: risk, revenue at risk, profile and the three signals raising risk most.
 
@@ -146,9 +147,9 @@ Evidence: every table named above is a CSV in [`results/full/`](results/full/); 
 
 ## 6. Discussion and limitations
 
-**Answer to the question.** On this panel, engagement data clearly improve churn ranking beyond billing data (H1, both periods, both capacities). Beyond current engagement little more helps: recent change in usage adds nothing reliable (H2), and support, NPS and incident signals help only in some comparisons (H3). The more instructive result is how close the untrained rule comes. The model leans on the same four signals the rule uses (5.4), so most of its value comes from choosing the right signals, not from fitting weights.
+**Answer to the question.** On this panel, engagement data clearly improve churn ranking beyond billing data (H1, both periods, both capacities). Beyond current engagement little more helps: recent change in usage adds nothing reliable (H2), and support, NPS and incident signals help only in some comparisons (H3). The more instructive result is how close the untrained rule comes. The model leans on the same four signals the rule uses (5.4), so most of its value lies in choosing the right signals; fitting their weights adds little.
 
-**Errors and trade-offs.** More than half of churners are never on the list, and those missed show only mild warning signs (5.3). Precision is 6–7% at 10% capacity, so most outreach reaches accounts that would have stayed. The list favours Starter accounts; ordering by revenue at risk changes who is reached rather than improving the list (5.5). Probabilities ran low in the later period because churn rose, so staffing planned from predicted counts would fall short.
+**Errors and trade-offs.** More than half of churners are never on the list, and those missed show only mild warning signs (5.3). Precision is 6–7% at 10% capacity, so most outreach reaches accounts that would have stayed. The list favours Starter accounts; ordering by revenue at risk changes who is reached without improving the list (5.5). Probabilities ran low in the later period because churn rose, so staffing planned from predicted counts would fall short.
 
 **What the results do not establish.** Associations are not causes: low usage may be a symptom of a decision to leave, and the data contain no interventions, so nothing here shows that contacting an account prevents churn. The data are synthetic, the same customers appear in every period, the later period had been inspected before, and choosing the best of six model settings on the backtest makes pooled backtest numbers slightly optimistic. The copilot test covers 23 accounts and one small local model.
 
@@ -156,7 +157,7 @@ Evidence: every table named above is a CSV in [`results/full/`](results/full/); 
 
 ## 7. Conclusion
 
-On this synthetic panel, product engagement improves churn ranking beyond billing data: at 10% review capacity the share of churners reached rose by 20.6 points in the backtest and 11.7 in the later period. Usage trends and experience signals added little reliable value, Logistic Regression beat more complex models, and a three-signal rule with no training came close to the model. For a customer-success team this supports starting with the rule, choosing deliberately between account- and revenue-based ordering, and treating every list and every drafted message as a prompt for human judgement rather than a verdict.
+On this synthetic panel, product engagement improves churn ranking beyond billing data: at 10% review capacity the share of churners reached rose by 20.6 points in the backtest and 11.7 in the later period. Usage trends and experience signals added little reliable value, Logistic Regression beat more complex models, and a three-signal rule with no training came close to the model. For a customer-success team this supports starting with the rule, choosing deliberately between account- and revenue-based ordering, and treating every list and every drafted message as a starting point for a person's judgement.
 
 ## 8. References
 
