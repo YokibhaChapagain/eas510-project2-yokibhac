@@ -8,13 +8,12 @@ nothing here shows that contacting an account would keep it.
 import numpy as np
 import pandas as pd
 
-from config import (SEED, TARGET, RAW_FEATURES, FEATURE_GROUPS, TOP_FRACTIONS, BACKTEST_WINDOWS,
-                    HOLDOUT_WINDOW, N_BOOTSTRAP, ANALYSIS_FEATURES, ANALYSIS_FRACTION,
-                    REVENUE_COLUMN, STRATEGY_CONTRASTS, SIGNAL_GROUPS, PROFILE_DOMINANCE, N_REASONS)
-from src.analysis import LOGISTIC, feature_names
-from src.data import window_split
-from src.metrics import customer_resamples, month_index, top_share_masks
-from src.models import HEALTH_SCORE, candidate_specs
+from config import (SEED, TARGET, RAW_FEATURES, TOP_FRACTIONS, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
+                    N_BOOTSTRAP, ANALYSIS_FEATURES, ANALYSIS_FRACTION, REVENUE_COLUMN,
+                    STRATEGY_CONTRASTS, SIGNAL_GROUPS, PROFILE_DOMINANCE, N_REASONS)
+from src.analysis import COLUMNS, analysed_model, feature_names, fit_on_window
+from src.metrics import capacity_label, customer_resamples, interval_row, month_index, top_share_masks
+from src.models import HEALTH_SCORE
 
 OUTCOMES = ["recall", "revenue_share"]
 NO_SIGNAL = "account traits only"  # risk comes from plan, price or tenure, not behaviour
@@ -47,7 +46,7 @@ def strategy_table(detail: pd.DataFrame, strategies: dict) -> pd.DataFrame:
             caught = selected & churner
             plan_mix = detail.loc[selected, "plan_type"].value_counts(normalize=True)
             out.append({
-                "strategy": name, "capacity": f"top{round(fraction * 100)}%",
+                "strategy": name, "capacity": capacity_label(fraction),
                 "reviews_per_month": selected.sum() / n_months,
                 "caught_per_month": caught.sum() / n_months,
                 "revenue_caught_per_month": revenue[caught].sum() / n_months,
@@ -71,28 +70,23 @@ def strategy_intervals(detail: pd.DataFrame, strategies: dict, rng) -> pd.DataFr
             masks = top_share_masks(months[idx], scores[idx], ties[idx])
             for fraction, selected in masks.items():
                 for metric, value in outcomes(selected, churner[idx], revenue[idx]).items():
-                    values[name, f"top{round(fraction * 100)}%", metric] = value
+                    values[name, capacity_label(fraction), metric] = value
         return values
 
     point = pd.Series(measure(np.arange(len(detail))))
     draws = pd.DataFrame([measure(idx) for idx in
                           customer_resamples(detail["user_id"], rng, N_BOOTSTRAP)])
     out = []
-    for capacity in (f"top{round(f * 100)}%" for f in TOP_FRACTIONS):
+    for capacity in map(capacity_label, TOP_FRACTIONS):
         for metric in OUTCOMES:
+            labels = {"capacity": capacity, "metric": metric}
             for name in strategies:
                 key = (name, capacity, metric)
-                low, high = draws[key].quantile([0.025, 0.975])
-                out.append({"capacity": capacity, "metric": metric, "comparison": name,
-                            "estimate": point[key], "ci_low": low, "ci_high": high,
-                            "share_above_zero": np.nan})
+                out.append(interval_row(point[key], draws[key], **labels, comparison=name))
             for a, b in STRATEGY_CONTRASTS:
                 diff = draws[a, capacity, metric] - draws[b, capacity, metric]  # paired draws
-                low, high = diff.quantile([0.025, 0.975])
-                out.append({"capacity": capacity, "metric": metric, "comparison": f"{a} - {b}",
-                            "estimate": point[a, capacity, metric] - point[b, capacity, metric],
-                            "ci_low": low, "ci_high": high,
-                            "share_above_zero": float((diff > 0).mean())})
+                out.append(interval_row(point[a, capacity, metric] - point[b, capacity, metric], diff,
+                                        float((diff > 0).mean()), **labels, comparison=f"{a} - {b}"))
     return pd.DataFrame(out)
 
 
@@ -102,13 +96,10 @@ def signal_contributions(eligible: pd.DataFrame, windows: list) -> pd.DataFrame:
     Coefficient times the account's standardised value, from the Logistic Regression
     fitted on the same training months as the scores. Rows follow the scored rows.
     """
-    columns = FEATURE_GROUPS[ANALYSIS_FEATURES]
     parts = []
     for first, last in windows:
-        train, test = window_split(eligible, first, last)
-        model, _ = candidate_specs()[ANALYSIS_FEATURES, LOGISTIC]
-        model.fit(train[columns], train[TARGET])
-        scaled = model["preprocess"].transform(test[columns])
+        model, test = fit_on_window(eligible, first, last)
+        scaled = model["preprocess"].transform(test[COLUMNS])
         parts.append(pd.DataFrame(scaled * model["classifier"].coef_[0], columns=feature_names(model)))
     return pd.concat(parts, ignore_index=True)
 
@@ -177,8 +168,7 @@ def profile_table(detail: pd.DataFrame, risk: np.ndarray, profiles: pd.Series) -
 
 def run_decisions(eligible: pd.DataFrame, selection: pd.DataFrame, scored: dict) -> dict:
     """All decision-layer tables by file name. `scored` maps period -> (rows, scores)."""
-    is_analysed = selection["selected"] & (selection["features"] == ANALYSIS_FEATURES)
-    key = (ANALYSIS_FEATURES, selection.loc[is_analysed, "model"].iloc[0])
+    key = (ANALYSIS_FEATURES, analysed_model(selection))
     windows = {"backtest_pooled": BACKTEST_WINDOWS, "holdout": [HOLDOUT_WINDOW]}
     rng = np.random.default_rng(SEED)
     tables = {"strategies": [], "strategy_intervals": [], "health_profiles": []}

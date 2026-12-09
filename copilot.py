@@ -17,18 +17,12 @@ import json
 import pandas as pd
 
 import config
+from main import load_raw
 from src.copilot.draft import account_prompt
 from src.copilot.evaluate import (choose_accounts, choose_dev_accounts, evaluate_account,
                                   prepare_account, retrieval_table, summarise, typical_account)
 from src.copilot.playbook import load_plays
 from src.copilot.readable import write_readable
-
-
-def load_panel(full: bool) -> pd.DataFrame:
-    """Raw customer-months, for the agent's history tool."""
-    if full:
-        return pd.read_parquet(config.RAW_DATA).assign(month=lambda d: pd.to_datetime(d["month"]))
-    return pd.read_csv(config.SAMPLE_DATA, parse_dates=["month"])
 
 
 def connect(parser):
@@ -81,7 +75,7 @@ def main():
         return
 
     client = connect(parser)
-    panel = load_panel(args.full)
+    panel = load_raw(args.full, parser).assign(month=lambda d: pd.to_datetime(d["month"]))  # for the history tool
     if args.compare:
         modes = {"workflow": None, "agent": panel}
     elif args.agent:

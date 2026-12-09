@@ -5,11 +5,11 @@ import numpy as np
 import pandas as pd
 
 from config import (SEED, TARGET, BACKTEST_WINDOWS, HOLDOUT_WINDOW,
-                    N_BOOTSTRAP, CI_QUANTILES, CONTRASTS)
+                    N_BOOTSTRAP, CONTRASTS)
 from src.analysis import run_analysis
 from src.data import window_split
 from src.decisions import run_decisions
-from src.metrics import customer_resamples, evaluate
+from src.metrics import customer_resamples, evaluate, interval_row
 from src.models import HEALTH_SCORE, REFERENCES, fit_and_score
 
 CI_METRICS = ["average_precision", "recall_at_top10", "recall_at_top20"]
@@ -73,13 +73,6 @@ def bootstrap(rows: pd.DataFrame, scores: dict, rng) -> pd.DataFrame:
             replicates.append({"replicate": b, "features": group, "model": model,
                                **{m: values[m] for m in CI_METRICS}})
     return pd.DataFrame(replicates)
-
-
-def interval_row(estimate, draws, share_above_zero=np.nan, **labels) -> dict:
-    """One output row: point estimate plus the percentile interval of its bootstrap draws."""
-    low, high = draws.quantile(CI_QUANTILES)
-    return {**labels, "estimate": estimate, "ci_low": low, "ci_high": high,
-            "share_above_zero": share_above_zero}
 
 
 def intervals(point: pd.DataFrame, reps: pd.DataFrame, period: str) -> pd.DataFrame:

@@ -3,7 +3,12 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, brier_score_loss, f1_score
 
-from config import TOP_FRACTIONS
+from config import CI_QUANTILES, TOP_FRACTIONS
+
+
+def capacity_label(fraction: float) -> str:
+    """0.1 -> 'top10%', the capacity name used in every output table."""
+    return f"top{round(fraction * 100)}%"
 
 
 def top_share_masks(months, scores, tie_breaker, fractions=TOP_FRACTIONS) -> dict:
@@ -70,3 +75,10 @@ def evaluate(y, months, tie_breaker, scores, extra=True) -> dict:
         out["f1_at_threshold_0_5"] = float(f1_score(y, (scores >= 0.5).astype(int), zero_division=0))
         out["brier_score"] = float(brier_score_loss(y, scores))
     return out
+
+
+def interval_row(estimate, draws, share_above_zero=np.nan, **labels) -> dict:
+    """One output row: point estimate plus the percentile interval of its bootstrap draws."""
+    low, high = draws.quantile(CI_QUANTILES)
+    return {**labels, "estimate": estimate, "ci_low": low, "ci_high": high,
+            "share_above_zero": share_above_zero}

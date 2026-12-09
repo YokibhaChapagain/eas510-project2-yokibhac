@@ -11,10 +11,24 @@ from config import (SEED, TARGET, FEATURE_GROUPS, TOP_FRACTIONS, BACKTEST_WINDOW
                     ANALYSIS_FEATURES, ANALYSIS_FRACTION, CALIBRATION_BANDS, N_PERMUTATIONS,
                     PROFILE_COLUMNS)
 from src.data import window_split
-from src.metrics import evaluate, month_index, top_share_masks
+from src.metrics import capacity_label, evaluate, month_index, top_share_masks
 from src.models import HEALTH_SCORE, candidate_specs, scored_rows
 
 LOGISTIC = "Logistic Regression"
+COLUMNS = FEATURE_GROUPS[ANALYSIS_FEATURES]
+
+
+def analysed_model(selection: pd.DataFrame) -> str:
+    """The model selected for the full feature set: the one every analysis describes."""
+    is_analysed = selection["selected"] & (selection["features"] == ANALYSIS_FEATURES)
+    return selection.loc[is_analysed, "model"].iloc[0]
+
+
+def fit_on_window(eligible: pd.DataFrame, first: str, last: str, model_name: str = LOGISTIC):
+    """Fit the full-feature model on the window's training months; return it and the scored rows."""
+    train, test = window_split(eligible, first, last)
+    model, _ = candidate_specs()[ANALYSIS_FEATURES, model_name]
+    return model.fit(train[COLUMNS], train[TARGET]), test
 
 
 def operations_table(results: pd.DataFrame, selection: pd.DataFrame) -> pd.DataFrame:
@@ -30,7 +44,7 @@ def operations_table(results: pd.DataFrame, selection: pd.DataFrame) -> pd.DataF
             caught, reviewed = row[f"captured_at_top{pct}"], row[f"selected_at_top{pct}"]
             out.append({
                 "period": row["period"], "features": row["features"], "model": row["model"],
-                "capacity": f"top{pct}%",
+                "capacity": capacity_label(fraction),
                 "reviews_per_month": reviewed / months,
                 "churners_per_month": row["total_churners"] / months,
                 "caught_per_month": caught / months,
@@ -101,12 +115,9 @@ def coefficient_table(eligible: pd.DataFrame) -> pd.DataFrame:
     """
     windows = {f"backtest_fold_{i}": w for i, w in enumerate(BACKTEST_WINDOWS, start=1)}
     windows["later_period"] = HOLDOUT_WINDOW
-    columns = FEATURE_GROUPS[ANALYSIS_FEATURES]
     fits = {}
     for label, (first, last) in windows.items():
-        train, _ = window_split(eligible, first, last)
-        model, _ = candidate_specs()[ANALYSIS_FEATURES, LOGISTIC]
-        model.fit(train[columns], train[TARGET])
+        model, _ = fit_on_window(eligible, first, last)
         fits[label] = pd.Series(model["classifier"].coef_[0], index=feature_names(model))
     table = pd.DataFrame(fits)
     table["mean"] = table[list(windows)].mean(axis=1)
@@ -123,12 +134,10 @@ def permutation_table(eligible: pd.DataFrame, model_name: str) -> pd.DataFrame:
     and the rows re-scored. A larger drop means the ranking leans more on that signal.
     """
     rng = np.random.default_rng(SEED)
-    columns = FEATURE_GROUPS[ANALYSIS_FEATURES]
     fitted, parts = [], []
     for first, last in BACKTEST_WINDOWS:
-        train, test = window_split(eligible, first, last)
-        model, _ = candidate_specs()[ANALYSIS_FEATURES, model_name]
-        fitted.append((model.fit(train[columns], train[TARGET]), test[columns]))
+        model, test = fit_on_window(eligible, first, last, model_name)
+        fitted.append((model, test[COLUMNS]))
         parts.append(scored_rows(test))
     rows = pd.concat(parts, ignore_index=True)
 
@@ -142,7 +151,7 @@ def permutation_table(eligible: pd.DataFrame, model_name: str) -> pd.DataFrame:
 
     base = pooled_metrics()
     out = []
-    for column in columns:
+    for column in COLUMNS:
         drops = pd.DataFrame([base - pooled_metrics(column) for _ in range(N_PERMUTATIONS)])
         out.append({"feature": column, "model": model_name,
                     **{f"drop_in_{m}_mean": drops[m].mean() for m in drops},
@@ -153,8 +162,7 @@ def permutation_table(eligible: pd.DataFrame, model_name: str) -> pd.DataFrame:
 def run_analysis(eligible: pd.DataFrame, selection: pd.DataFrame, results: pd.DataFrame,
                  scored: dict) -> dict:
     """All analysis tables by file name. `scored` maps period -> (rows, scores by candidate)."""
-    is_analysed = selection["selected"] & (selection["features"] == ANALYSIS_FEATURES)
-    model_name = selection.loc[is_analysed, "model"].iloc[0]
+    model_name = analysed_model(selection)
     key = (ANALYSIS_FEATURES, model_name)
     calibration, by_plan, profiles = [], [], []
     for period, (rows, scores) in scored.items():

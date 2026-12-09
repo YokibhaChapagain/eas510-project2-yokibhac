@@ -10,7 +10,7 @@ import json
 import pandas as pd
 
 from config import COPILOT_AGENT_STEPS, COPILOT_HISTORY_MONTHS, COPILOT_PLAYS, RAW_FEATURES
-from src.copilot.draft import chat, describe_account, draft_for_account, plays_text
+from src.copilot.draft import chat, describe_account, draft_for_account, plays_text, tidy
 from src.copilot.playbook import account_query, retrieve
 
 TOOLS = [
@@ -44,8 +44,7 @@ def past_months(panel: pd.DataFrame, facts: dict, fields: list) -> dict:
     rows = panel[(panel["user_id"] == facts["user_id"])
                  & (panel["month"] < pd.Timestamp(facts["month"] + "-01"))]
     rows = rows.sort_values("month").tail(COPILOT_HISTORY_MONTHS)
-    return {str(month)[:7]: {f: (round(float(v), 2) if isinstance(v, float) else v)
-                             for f, v in zip(fields, values)}
+    return {str(month)[:7]: {f: tidy(v) for f, v in zip(fields, values)}
             for month, *values in rows[["month", *fields]].itertuples(index=False)}
 
 

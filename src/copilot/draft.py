@@ -57,10 +57,13 @@ class DraftError(Exception):
     """The model returned nothing usable for this account."""
 
 
+def tidy(value):
+    """Round decimals to 2 places so the model and the checks see the same figure."""
+    return round(float(value), 2) if isinstance(value, float) else value
+
+
 def account_facts(row: dict, typical: dict) -> dict:
     """The facts the model sees and the checks compare against, rounded once here."""
-    def tidy(value):
-        return round(float(value), 2) if isinstance(value, float) else value
     return {
         "user_id": row["user_id"], "month": str(row["month"])[:7],
         "account": {field: tidy(row[field]) for field in RAW_FEATURES},
