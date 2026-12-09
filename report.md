@@ -1,4 +1,4 @@
-# Predicting SaaS Customer Churn Using Product Engagement and Subscription Behavior
+# Predicting SaaS Customer Churn Using Product Engagement and Subscription Behavior, with an AI Retention Agent
 
 **EAS 510 Project 2 — Report**  
 **Author:** Yokibha Chapagain  
@@ -52,9 +52,9 @@ The [Synthetic B2B SaaS Churn & Revenue Sample](https://huggingface.co/datasets/
 
 ## 5. Results
 
-**Model selection.** Logistic Regression had the highest mean backtest AP in every feature set. The Decision Tree, Random Forest and all three gradient boosting settings ranked below it throughout (`model_selection.csv`).
+**Model selection.** Logistic Regression had the highest mean backtest AP in every feature set. The Decision Tree, Random Forest and all three gradient boosting settings ranked below it throughout (`model_selection.csv`). All result files are in [`results/full/`](results/full/); every setting is in [`config.py`](config.py), and each run saves the settings it used in [`results/full/run_config.json`](results/full/run_config.json).
 
-Share of next-month churners captured (higher is better), with 95% customer-clustered intervals:
+**Table 1.** Baselines (random, health-score rule) against Logistic Regression on each feature set: share of next-month churners captured (higher is better), with 95% customer-clustered intervals (`results/full/intervals.csv`).
 
 | Features | Backtest @10% | Backtest @20% | Later period @10% | Later period @20% |
 |---|---:|---:|---:|---:|

@@ -1,4 +1,4 @@
-# Product Engagement and Subscription Behavior for SaaS Churn Prediction
+# Predicting SaaS Customer Churn Using Product Engagement and Subscription Behavior, with an AI Retention Agent
 
 **EAS 510 — The Basics of AI** · **Author:** Yokibha Chapagain · **Full report:** [report.md](report.md)  
 
