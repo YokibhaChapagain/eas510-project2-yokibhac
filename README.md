@@ -10,7 +10,7 @@ The project has three parts:
 
 1. **Prediction:** which accounts are most likely to cancel next month, tested month by month so the model never sees the future (`python main.py`).
 2. **Decision layer:** a monthly worklist for the customer-success team, with a choice between ranking by risk and ranking by revenue at risk, and a short profile of why each account is on the list.
-3. **AI retention copilot (optional):** a local open-weight language model (Qwen3 8B through Ollama, no API key) drafts an outreach email for each listed account from a small retention playbook. A plain-code checker blocks drafts that invent facts, mention risk scores or make offers the playbook does not allow. A fixed workflow is compared with a tool-using agent on the same accounts (`python copilot.py`).
+3. **AI retention copilot and agent (runs separately from `main.py`):** a local open-weight language model (Qwen3 8B through Ollama, no API key) drafts an outreach email for each listed account from a small retention playbook. A plain-code checker blocks drafts that invent facts, mention risk scores or make offers the playbook does not allow. A fixed workflow is compared with a tool-using agent on the same accounts (`python copilot.py`).
 
 Short answer from the evidence: engagement data help a lot, a simple rule comes close to the model, and the agent did not write better emails than the fixed workflow; a person still needs to read every draft.
 
